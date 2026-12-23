@@ -6,9 +6,11 @@
 | 2.0.0-core251 | `main` | source only: not signed, not published, **not tested on hardware** |
 
 `build-info.json` of the core250 image names source commit `e48a4690f810e73ae152a6624beef8ec351474a3`.
-That commit belongs to a development branch that was not published. Commit 55f2d30 contains its
-firmware sources (selected paths); some test files differ. A bit-identical rebuild of the published
-image has not been demonstrated.
+That commit belongs to a development branch that was not published. The firmware sources under
+`firmware/standalone-v2/` (sketch, `src`, `web`) at commit 55f2d30 are identical to it; only tests and
+`CMakeLists.txt` differ. A bit-identical rebuild of the published image has not been demonstrated.
+
+All three core251 build profiles compile with the pinned toolchain (2026-12-23, x64 Windows).
 
 ## What belongs together
 
