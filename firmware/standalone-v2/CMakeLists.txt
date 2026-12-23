@@ -47,6 +47,12 @@ add_test(NAME coffeeroast_dialog_toast_and_preview
 set_tests_properties(coffeeroast_dialog_toast_and_preview PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME coffeeroast_device_response_size
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_response_size.py)
+add_executable(coffeeroast_wifi_failure_tests tests/test_wifi_failure.cpp src/wifi_failure.cpp)
+target_include_directories(coffeeroast_wifi_failure_tests PRIVATE src)
+target_compile_features(coffeeroast_wifi_failure_tests PRIVATE cxx_std_17)
+add_test(NAME coffeeroast_wifi_failure_tests COMMAND coffeeroast_wifi_failure_tests)
+add_test(NAME coffeeroast_wifi_forget_and_batch_mass
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wifi_forget_and_batch_mass.py)
 add_test(NAME coffeeroast_recovery_recipe_gate
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_recovery_recipe_gate.py)
 find_program(COFFEEROAST_NODE node)

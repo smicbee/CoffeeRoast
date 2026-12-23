@@ -3,6 +3,8 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <atomic>
+#include <coffeeroast/wifi_failure.hpp>
 #include <esp_random.h>
 #include <esp_system.h>
 #include <esp_ota_ops.h>
@@ -493,6 +495,13 @@ char wifiHostname[32]{"coffeeroast"};
 char uniqueNetworkName[32]{};
 char stableDeviceId[16]{};
 bool recoveryApActive = false;
+// Written by the Wi-Fi event task, read when a join test times out.
+std::atomic<std::uint8_t> staDisconnectReason{0U};
+std::atomic<bool> staAssociated{false};
+std::uint8_t lastWifiFailureReason = 0U;
+const char* lastWifiFailure = nullptr;
+constexpr const char* kBatchMassPreferenceKey = "batch_mass";
+QueueHandle_t batchMassPersistenceQueue = nullptr;
 bool recoveryApAutomatic = false;
 bool wifiDisconnectedTiming = false;
 std::uint32_t wifiDisconnectedSinceMs = 0U;
@@ -895,6 +904,8 @@ RecipeStoreResult handleRecipeMutation(RecipeMutationAction action, const char* 
                                        const coffeeroast::Recipe* recipe, bool usbSelfRequest);
 bool recoveryApAllowsControl(bool usbSelfRequest);
 bool recipeMutationBusy();
+bool recoveryQuiescent(bool allowAutomaticApStart = false);
+bool wifiOperationAllowed();
 void forceSafePins();
 bool configureFanOutputMode(coffeeroast::FanControlMode requestedMode);
 void initializeOtaBootValidation(std::uint32_t nowMs);
@@ -1961,7 +1972,7 @@ void recoveryNetworkTaskEntry(void*) {
   }
 }
 
-bool recoveryQuiescent(bool allowAutomaticApStart = false) {
+bool recoveryQuiescent(bool allowAutomaticApStart) {
   const auto state = controller.snapshot().state;
   return (state == coffeeroast::RoastState::Idle ||
           state == coffeeroast::RoastState::Ready ||
@@ -4150,6 +4161,9 @@ void processCalibrationRequests(std::uint32_t nowMs) {
       response.error = coffeeroast::CalibrationError::InvalidConfig;
     } else {
       selectedBatchMassG = request.confirmations.beanMassG;
+      if (batchMassPersistenceQueue != nullptr) {
+        (void)xQueueOverwrite(batchMassPersistenceQueue, &selectedBatchMassG);
+      }
       const float scaled = coffeeroast::scaledBatchFanPercent(
           storedCalibration.fan, selectedBatchMassG);
       networkApi.updateBatchMass(selectedBatchMassG, scaled);
@@ -4745,6 +4759,12 @@ void printWifiStatus() {
   serialOutput.print("{\"hostname\":");
   printJsonString(wifiHostname);
   appendWifiStatusFields();
+  if (lastWifiFailure != nullptr) {
+    serialOutput.print(",\"wifiFailure\":\"");
+    serialOutput.print(lastWifiFailure);
+    serialOutput.print("\",\"wifiDisconnectReason\":");
+    serialOutput.print(static_cast<unsigned int>(lastWifiFailureReason));
+  }
   serialOutput.println("}");
 }
 
@@ -5189,6 +5209,7 @@ void processRecoveryWifiTransition(std::uint32_t nowMs) {
       static_cast<std::int32_t>(nowMs - recoveryWifiTransitionMs) < 0 ||
       recoveryNetworkCommandQueue == nullptr) return;
   RecoveryNetworkCommand command{};
+  resetWifiFailure();
   command.action = RecoveryNetworkAction::BeginCandidate;
   command.recoveryTransition = recoveryWifiRequestFromRecovery;
   command.credentials = recoveryWifiCredentials;
@@ -5644,6 +5665,7 @@ bool reconnectSavedWifi() {
 }
 
 bool beginWifiTest(const coffeeroast::WifiCredentials& credentials, bool candidate) {
+  resetWifiFailure();
   if (recoveryNetworkCommandQueue == nullptr || recoveryNetworkTaskHandle == nullptr ||
       wifiCandidateStartPending || recoveryCandidateStartPending ||
       !coffeeroast::validWifiCredentials(credentials)) return false;
@@ -5739,6 +5761,64 @@ void processWifiPersistenceResults() {
   }
 }
 
+void onWifiStationEvent(arduino_event_id_t event, arduino_event_info_t info) {
+  if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED) {
+    staAssociated = true;
+  } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+    const auto reason = info.wifi_sta_disconnected.reason;
+    // 8 = ASSOC_LEAVE: our own disconnect before the candidate join.
+    if (reason == 8U) return;
+    staAssociated = false;
+    staDisconnectReason = static_cast<std::uint8_t>(reason);
+  }
+}
+
+void resetWifiFailure() {
+  staDisconnectReason = 0U;
+  staAssociated = false;
+  lastWifiFailureReason = 0U;
+  lastWifiFailure = nullptr;
+}
+
+void reportWifiTestFailure() {
+  lastWifiFailureReason = staDisconnectReason;
+  lastWifiFailure = coffeeroast::wifiFailureName(staAssociated, lastWifiFailureReason);
+  serialOutput.print("{\"ok\":false,\"code\":\"WIFI_TEST_FAILED\",\"reason\":\"");
+  serialOutput.print(lastWifiFailure);
+  serialOutput.print("\",\"disconnectReason\":");
+  serialOutput.print(static_cast<unsigned int>(lastWifiFailureReason));
+  serialOutput.println("}");
+}
+
+// wifi.forget also works while the automatic setup AP is on.
+bool wifiForgetAllowed() {
+  if (recoveryApActive && recoveryApAutomatic) {
+    return recoveryQuiescent() && !recoveryWifiTransitionPending;
+  }
+  return wifiOperationAllowed();
+}
+
+void batchMassPersistenceTaskEntry(void*) {
+  for (;;) {
+    std::uint16_t massG = 0U;
+    if (xQueueReceive(batchMassPersistenceQueue, &massG, portMAX_DELAY) != pdTRUE) continue;
+    while (!lockPreferences()) vTaskDelay(pdMS_TO_TICKS(100U));
+    preferences.putUShort(kBatchMassPreferenceKey, massG);
+    unlockPreferences();
+  }
+}
+
+// The last chosen batch mass survives a restart. Anything outside 90-150 g is ignored.
+void restoreBatchMass() {
+  const std::uint16_t massG = preferences.getUShort(kBatchMassPreferenceKey, 0U);
+  if (!coffeeroast::validBatchMassG(massG)) return;
+  selectedBatchMassG = massG;
+#if !defined(COFFEEROAST_DEV_NO_NETWORK)
+  networkApi.updateBatchMass(
+      massG, coffeeroast::scaledBatchFanPercent(storedCalibration.fan, massG));
+#endif
+}
+
 bool wifiStationHasAddress() {
   return WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress();
 }
@@ -5783,7 +5863,7 @@ void processWifi(std::uint32_t nowMs) {
       recoveryApDeadlineMs = nowMs + kRecoveryApLifetimeMs;
     }
     securelyClear(pendingWifi.passphrase);
-    printReply(false, "WIFI_TEST_FAILED");
+    reportWifiTestFailure();
     reconnectSavedWifi();
   }
 }
@@ -6347,7 +6427,7 @@ void handleCommand(const char* line) {
       }
       return;
     case coffeeroast::CommandType::WifiForget: {
-      if (!wifiOperationAllowed() || recoveryNetworkCommandQueue == nullptr ||
+      if (!wifiForgetAllowed() || recoveryNetworkCommandQueue == nullptr ||
           recoveryNetworkTaskHandle == nullptr) {
         printReply(false, "WIFI_BUSY");
         return;
@@ -6761,6 +6841,14 @@ void setup() {
     }
   }
 #endif
+  WiFi.onEvent(onWifiStationEvent);
+  batchMassPersistenceQueue = createRuntimeQueue(1U, sizeof(std::uint16_t));
+  if (batchMassPersistenceQueue != nullptr && preferencesMutex != nullptr &&
+      xTaskCreatePinnedToCore(batchMassPersistenceTaskEntry, "coffeeroast-mass-nvs", 3072U,
+                              nullptr, 1U, nullptr,
+                              ARDUINO_RUNNING_CORE == 0 ? 1 : 0) != pdPASS) {
+    batchMassPersistenceQueue = nullptr;
+  }
   if (runPersistenceRequestQueue != nullptr && runPersistenceResultQueue != nullptr &&
       preferencesMutex != nullptr) {
     const BaseType_t storageCore = ARDUINO_RUNNING_CORE == 0 ? 1 : 0;
@@ -6850,6 +6938,7 @@ void setup() {
   // loadRecipe preserves Cooling; a later Idle-only reload would lose the saved PID.
   const bool calibrationStorageValid = restoreCalibrationRecord();
   restorePersistedRecipe();
+  if (recipeStorageReady) restoreBatchMass();
   const bool autoStopStorageValid = restoreAutoStops();
   feedPendingOtaSetupWatchdog(950U);
   if (!autoStopStorageValid) serialOutput.println("{\"ok\":false,\"code\":\"AUTO_STOP_STORAGE_RESET\"}");

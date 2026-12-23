@@ -163,7 +163,8 @@ async function apiFetch(input, options = {}) {
       command = '';
       const result = parseLine(line);
       if (!result?.ok || result.code !== 'WIFI_CONNECTED') {
-        return jsonResponse({error: result?.code || 'WIFI_CONNECTION_FAILED'}, 409);
+        const code = result?.code || 'WIFI_CONNECTION_FAILED';
+        return jsonResponse({error: result?.reason ? `${code}: ${result.reason}` : code}, 409);
       }
       const status = await readUsbWifiStatus();
       return jsonResponse({...status, accepted: true, status: result.code});
