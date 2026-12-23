@@ -1,1 +1,3 @@
 cryptography==50.0.2
+# optional, browser tests (skipped when missing); afterwards: playwright install chromium
+playwright==1.63.0

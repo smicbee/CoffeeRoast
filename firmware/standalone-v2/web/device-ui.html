@@ -170,7 +170,8 @@ try{ui.lastStop=JSON.parse(sessionStorage.getItem('cr.lastStop')||'null')}catch{
 
 const metadata=new Map(BUILTIN_RECIPES.map(recipe=>[recipe.id,recipe]));
 const customMetadata=new Map(),recipeRecordCache=new Map(),sparklineCache=new Map(),sparklineInflight=new Map();
-function toast(text,bad=false){const node=$('#toast');node.textContent=text;node.classList.toggle('bad',bad);node.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.add('hidden'),4300)}
+function toast(text,bad=false){const node=$('#toast'),host=document.querySelector('dialog[open]')||document.body;if(node.parentNode!==host)host.append(node);node.textContent=text;node.classList.toggle('bad',bad);node.classList.remove('hidden');clearTimeout(toast.timer);toast.timer=setTimeout(()=>node.classList.add('hidden'),4300)}
+document.addEventListener('close',event=>{const node=$('#toast');if(node.parentNode===event.target)document.body.append(node)},true);
 function authHeaders(extra={}){return {...extra,'X-CoffeeRoast-Web':'1','X-Client-Id':'local-web'}}
 const nativeFetch=window.fetch.bind(window);
 const DEVICE_FETCH_MAX_PENDING=32,DEVICE_FETCH_HISTORY_BURST=3;

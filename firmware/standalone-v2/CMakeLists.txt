@@ -42,6 +42,11 @@ add_executable(coffeeroast_fan_minimum_tests tests/test_fan_minimum.cpp src/fan_
 target_include_directories(coffeeroast_fan_minimum_tests PRIVATE src)
 target_compile_features(coffeeroast_fan_minimum_tests PRIVATE cxx_std_17)
 add_test(NAME coffeeroast_fan_minimum_tests COMMAND coffeeroast_fan_minimum_tests)
+add_test(NAME coffeeroast_dialog_toast_and_preview
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_dialog_toast_and_preview.py)
+set_tests_properties(coffeeroast_dialog_toast_and_preview PROPERTIES SKIP_RETURN_CODE 77)
+add_test(NAME coffeeroast_device_response_size
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_response_size.py)
 add_test(NAME coffeeroast_recovery_recipe_gate
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_recovery_recipe_gate.py)
 find_program(COFFEEROAST_NODE node)

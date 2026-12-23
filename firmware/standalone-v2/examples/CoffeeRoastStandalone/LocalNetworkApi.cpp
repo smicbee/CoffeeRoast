@@ -1850,19 +1850,18 @@ void LocalNetworkApi::sendDevice() {
                     "\"autoEnrollmentPath\":\"/api/v1/auth/enroll\","
                     "\"autoEnrollmentScope\":\"full-access\","
                     "\"pairingConfigured\":%s,"
-                    "\"pairedClientCount\":%u,\"pairedClientLimit\":%u,"
+                    "\"pairedClientCount\":%u,"
                     "\"livePort\":81,\"livePath\":\"/api/v1/live\",\"liveTaskReady\":%s,"
                     "\"priorityControlPort\":81,"
                     "\"priorityControlPath\":\"/api/v1/control\","
                     "\"priorityControlReady\":%s,"
-                    "\"roastLogs\":\"littlefs-journal-v1\",\"logStorageMounted\":%s,"
+                    "\"logStorageMounted\":%s,"
                     "\"logStorageHealthy\":%s,\"logRecoveryOk\":%s,"
                     "\"logCriticalPending\":%s,\"recoveryAp\":%s,\"recoverySsid\":",
                     config_.localWebControlEnabled ? "true" : "false",
                     config_.autoEnrollmentEnabled ? "true" : "false",
                     api.pairingClients.count() > 0U ? "true" : "false",
                     static_cast<unsigned int>(api.pairingClients.count()),
-                    static_cast<unsigned int>(coffeeroast::kMaximumPairingClients),
                     liveListenerReady ? "true" : "false",
                     liveListenerReady ? "true" : "false",
                     storage.mounted ? "true" : "false", storage.writeHealthy ? "true" : "false",
