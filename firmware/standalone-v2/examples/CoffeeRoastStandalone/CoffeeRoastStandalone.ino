@@ -4,7 +4,6 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <atomic>
-#include <coffeeroast/wifi_failure.hpp>
 #include <esp_random.h>
 #include <esp_system.h>
 #include <esp_ota_ops.h>
@@ -32,6 +31,7 @@
 #include <coffeeroast/serial_config.hpp>
 #include <coffeeroast/temperature_correction.hpp>
 #include <coffeeroast/esc_debug.hpp>
+#include <coffeeroast/wifi_failure.hpp>
 #include "LocalNetworkApi.h"
 #include "TcpDiagnosticsJson.h"
 #include "TcpAdmissionJson.h"
