@@ -25,7 +25,7 @@ class DeviceUiFanSettingsAssetTest {
             "X-Fan-Limit-Confirm",
             "X-Expected-Pid-Version",
             "Absolute Lüfterobergrenze",
-            "Lüfterreferenz speichern",
+            "Lüfter speichern",
             "Automatik übernehmen",
             "fanRequestedCentipercent",
             "fanRecipeFactorMicros",
