@@ -16,6 +16,7 @@ import zipfile
 from pathlib import Path
 
 import pcbnew
+import terminal_labels
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "CoffeeRoast-Control-RevD-Balanced.kicad_pcb"
@@ -99,8 +100,10 @@ def run(cmd: list[str], cwd: Path = ROOT) -> None:
 
 
 def clean() -> None:
-    if OUT.exists():
-        shutil.rmtree(OUT)
+    # Keep jlcpcb-returned/: it is the historical record of what was ordered.
+    for directory in (GERBER_DIR, DRILL_DIR, ASM_DIR, QA_DIR):
+        if directory.exists():
+            shutil.rmtree(directory)
     GERBER_DIR.mkdir(parents=True)
     DRILL_DIR.mkdir(parents=True)
     ASM_DIR.mkdir(parents=True)
@@ -571,6 +574,9 @@ def main() -> None:
     ])
     validate_qa()
     validate_manufacturing_geometry()
+    label_errors = terminal_labels.check(pcbnew.LoadBoard(str(BOARD)))
+    if label_errors:
+        raise SystemExit("terminal labels: " + "; ".join(label_errors))
     run([
         "kicad-cli", "pcb", "export", "gerbers",
         "--output", str(GERBER_DIR),

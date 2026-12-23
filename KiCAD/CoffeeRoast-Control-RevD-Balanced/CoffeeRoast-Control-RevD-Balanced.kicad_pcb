@@ -11009,10 +11009,10 @@
 		(layer "Edge.Cuts")
 		(uuid "a1c8286b-9f51-49bf-9685-5b73a6b1e8fc")
 	)
-	(gr_text "THERMO"
-		(at 5.5 51.8 0)
+	(gr_text "TC+"
+		(at 2.96 59 0)
 		(layer "F.SilkS")
-		(uuid "425fc2cf-3857-4f97-8b25-c84fd61e4d19")
+		(uuid "a9a75a34-6e97-4dca-b717-097cb094c3c1")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11020,10 +11020,10 @@
 			)
 		)
 	)
-	(gr_text "TC+ TC-"
-		(at 5.5 59 0)
+	(gr_text "THERMO"
+		(at 5.5 51.8 0)
 		(layer "F.SilkS")
-		(uuid "8340ab8e-b6b5-4dbf-8ea0-00ef8b38c50a")
+		(uuid "425fc2cf-3857-4f97-8b25-c84fd61e4d19")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11042,10 +11042,32 @@
 			)
 		)
 	)
+	(gr_text "TC-"
+		(at 8.039999 59 0)
+		(layer "F.SilkS")
+		(uuid "148f8fae-1e35-420e-8199-2fba4a4f0896")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
 	(gr_text "MAX6675 THERMO"
 		(at 10 28.5 0)
 		(layer "F.SilkS")
 		(uuid "f706b287-208a-4522-9558-9455e9fc123f")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "3V3"
+		(at 15.46 59 0)
+		(layer "F.SilkS")
+		(uuid "508e5580-4038-4fca-8d0d-c00eb812e9fd")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11075,10 +11097,10 @@
 			)
 		)
 	)
-	(gr_text "3V3 SSR-"
-		(at 18 59 0)
+	(gr_text "SSR-"
+		(at 20.54 59 0)
 		(layer "F.SilkS")
-		(uuid "10523374-06e3-48be-a306-35e319ec0ae8")
+		(uuid "849590b5-fc8b-4513-86be-45ab9f58b990")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11141,10 +11163,10 @@
 			)
 		)
 	)
-	(gr_text "24 G P G"
+	(gr_text "24V"
 		(at 34 59 0)
 		(layer "F.SilkS")
-		(uuid "5e707804-cd17-4368-82b0-e18224eadb67")
+		(uuid "51264ada-56ea-4fdc-bfa6-f6352a3f2f78")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11156,6 +11178,28 @@
 		(at 39 45.5 0)
 		(layer "F.SilkS")
 		(uuid "fff9fc81-567c-4d72-bf0f-16469195c6b8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 39.08 59 0)
+		(layer "F.SilkS")
+		(uuid "62b380a9-6be3-4b6c-865b-a592a0744970")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "PWM"
+		(at 44.16 59 0)
+		(layer "F.SilkS")
+		(uuid "ff8b09f8-4baa-4b36-bc2b-d56b4edef9c6")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11196,6 +11240,17 @@
 			)
 		)
 	)
+	(gr_text "GND"
+		(at 49.24 59 0)
+		(layer "F.SilkS")
+		(uuid "0488a206-432b-4c33-8a6e-8acd8b69b4b4")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
 	(gr_text "3V3"
 		(at 49.5 29 0)
 		(layer "F.SilkS")
@@ -11229,6 +11284,17 @@
 			)
 		)
 	)
+	(gr_text "24V"
+		(at 59.46 59 0)
+		(layer "F.SilkS")
+		(uuid "3fd5eba2-04bc-44ae-a843-e53a7e9488de")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
 	(gr_text "FAN"
 		(at 62 52.5 0)
 		(layer "F.SilkS")
@@ -11240,10 +11306,10 @@
 			)
 		)
 	)
-	(gr_text "24 FAN-"
-		(at 62 59 0)
+	(gr_text "FAN-"
+		(at 64.54 59 0)
 		(layer "F.SilkS")
-		(uuid "f492c80f-0ad5-40b5-b32c-b330419941b8")
+		(uuid "e7c0c8a3-f53f-49fd-af08-a60455b69d8d")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11262,6 +11328,17 @@
 			)
 		)
 	)
+	(gr_text "24V"
+		(at 79.46 59 0)
+		(layer "F.SilkS")
+		(uuid "aef40d25-2c07-4aed-8c28-b303276b2e1a")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
 	(gr_text "24V IN"
 		(at 82 52.5 0)
 		(layer "F.SilkS")
@@ -11273,10 +11350,10 @@
 			)
 		)
 	)
-	(gr_text "24 GND"
-		(at 82 59 0)
+	(gr_text "GND"
+		(at 84.54 59 0)
 		(layer "F.SilkS")
-		(uuid "c82b070b-b864-4793-8c0b-44ca9f5e8930")
+		(uuid "0f9ebe0a-be08-4a54-8c23-ebcf614d0eb1")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11526,10 +11603,22 @@
 			)
 		)
 	)
-	(gr_text "THERMO TC+ TC-"
-		(at 7 52 0)
+	(gr_text "TC+"
+		(at 2.96 59 0)
 		(layer "B.SilkS")
-		(uuid "4739fb78-eb7a-42b4-8e44-a12c5b997e0e")
+		(uuid "97cb8024-9e29-4920-a4ba-5f7d32dfad9b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "THERMO"
+		(at 5.5 52 0)
+		(layer "B.SilkS")
+		(uuid "d082d832-fa6e-49e4-b4dd-78d2e6a6cd97")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11542,6 +11631,18 @@
 		(at 7.199999 24.3 0)
 		(layer "B.SilkS")
 		(uuid "2f5fd707-dc12-4bb3-8fe9-eb1d88c6316b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "TC-"
+		(at 8.039999 59 0)
+		(layer "B.SilkS")
+		(uuid "47402217-a6ac-4c0b-92f5-197260e1692c")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11574,6 +11675,18 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "3V3"
+		(at 15.46 59 0)
+		(layer "B.SilkS")
+		(uuid "6706041a-9e85-4739-ac25-70786e5b4756")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "USB + ESD"
 		(at 17.5 18.5 0)
 		(layer "B.SilkS")
@@ -11586,10 +11699,22 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "SSR 3V3 SSR-"
+	(gr_text "SSR"
 		(at 18 52 0)
 		(layer "B.SilkS")
-		(uuid "eca121da-abcb-465c-95f3-5816ade9402b")
+		(uuid "fed82861-bd1a-44e3-807a-b4ca9f3b9590")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "SSR-"
+		(at 20.54 59 0)
+		(layer "B.SilkS")
+		(uuid "ee4db2db-bb48-4dd3-a95b-69521fe22e2f")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11646,10 +11771,10 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "ESC 24 GND PWM GND"
-		(at 34 52 0)
+	(gr_text "24V"
+		(at 34 59 0)
 		(layer "B.SilkS")
-		(uuid "2a86f384-5f8c-4ae7-9835-65c9bef07922")
+		(uuid "c69b333d-a83a-4ff5-9c81-03d899027f68")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11670,6 +11795,42 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "GND"
+		(at 39.08 59 0)
+		(layer "B.SilkS")
+		(uuid "436e6dfa-1ff8-4594-b175-953f2b4b09dd")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "ESC"
+		(at 41.62 52 0)
+		(layer "B.SilkS")
+		(uuid "038614c8-9343-4e80-b251-291252a5ef6c")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "PWM"
+		(at 44.16 59 0)
+		(layer "B.SilkS")
+		(uuid "5169ab25-d6d7-4575-9055-7fd7d041ea76")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "LCD / I2C"
 		(at 47.2 18.8 0)
 		(layer "B.SilkS")
@@ -11682,10 +11843,46 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "FAN 24 FAN-"
+	(gr_text "GND"
+		(at 49.24 59 0)
+		(layer "B.SilkS")
+		(uuid "cd0caa58-6b14-4da9-b4d1-20b608499edb")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "24V"
+		(at 59.46 59 0)
+		(layer "B.SilkS")
+		(uuid "31147b59-9221-42f7-9631-5fe6dfe0c784")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "FAN"
 		(at 62 52 0)
 		(layer "B.SilkS")
-		(uuid "b816477b-9f61-4791-bf60-2eeea8c866d6")
+		(uuid "3a3a18d1-ba7b-4ba4-a95b-b6b165da693b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "FAN-"
+		(at 64.54 59 0)
+		(layer "B.SilkS")
+		(uuid "0beca08e-c68a-427b-904b-2339094001c2")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -11718,10 +11915,34 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "POWER 24 GND"
+	(gr_text "24V"
+		(at 79.46 59 0)
+		(layer "B.SilkS")
+		(uuid "f66aff1a-4dd9-4322-88c6-4a7b67be563d")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "24V IN"
 		(at 82 52 0)
 		(layer "B.SilkS")
-		(uuid "c3009360-f1e8-4bd2-b071-75444477f1d4")
+		(uuid "d7258ada-079f-4ea5-8b55-5d03da9af63b")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "GND"
+		(at 84.54 59 0)
+		(layer "B.SilkS")
+		(uuid "2840addc-38ed-4798-b941-68643bcfc056")
 		(effects
 			(font
 				(size 0.8 0.8)

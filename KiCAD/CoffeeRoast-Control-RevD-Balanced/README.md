@@ -1,5 +1,22 @@
 # CoffeeRoast Control RevD Balanced — final routed candidate
 
+> **Warning: back silkscreen of RevD Balanced boards made before this fix is wrong.**
+> Affected: every board made from the Gerbers up to and including release package
+> `jlcpcb-returned/..._Y15.zip` (the ordered batch). On the **back side**, the pin order inside each
+> connector label is reversed. **Wire by the front silkscreen or the table below, never by the old back text,
+> and check polarity with a meter.** The 24 V input J1 has **no series reverse-polarity protection**.
+>
+> | Connector | Pin 1 → last pin (front view, left → right) |
+> |---|---|
+> | J4 thermocouple | TC+, TC- |
+> | J3 SSR | 3V3, SSR- |
+> | J6 ESC | 24V, GND, PWM (GPIO10), GND |
+> | J2 fan | 24V, FAN- |
+> | J1 24 V input | 24V, GND |
+>
+> Seen from the back, the left-to-right order is mirrored. The current sources print one label per pad on
+> both sides (`tools/terminal_labels.py --check`). Boards made from them have not been manufactured or inspected yet.
+
 RevD is a **separate final routed candidate** derived from the exact RevC UltraCompact circuit and footprints. It keeps the **96 × 60 mm, two-layer** board outline but distributes the functional blocks more evenly over the usable area.
 
 The proven RevC project remains untouched.

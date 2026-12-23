@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys
 import pcbnew
+import terminal_labels
 
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "CoffeeRoast-Control-RevD-Balanced.kicad_pcb"
@@ -173,10 +174,8 @@ def label_ui_header(ref, title, pin_labels, frame, title_y):
             text(label, pos.x / 1e6, pos.y / 1e6 + 3.8, layer, angle=90)
 
 for s, x, y in (("THERMO", 5.5, 51.8), ("SSR", 18.0, 52.5), ("ESC", 29.5, 52.5),
-                ("FAN", 62, 52.5), ("24V IN", 82, 52.5), ("GPIO", 34, 23.0)):
-    text(s, x, y)
-for s, x, y in (("TC+ TC-", 5.5, 59), ("3V3 SSR-", 18.0, 59), ("24 G P G", 34, 59),
-                ("24 FAN-", 62, 59), ("24 GND", 82, 59), ("3 46 9 10 48 45", 34, 17)):
+                ("FAN", 62, 52.5), ("24V IN", 82, 52.5), ("GPIO", 34, 23.0),
+                ("3 46 9 10 48 45", 34, 17)):
     text(s, x, y)
 text("USB-C DATA", 15, 10.5, size=0.85)
 text("RESET", 49, 22.5); text("BOOT", 49, 41.0)
@@ -206,9 +205,8 @@ label_ui_header(
     (83.8, 9.8, 93.8, 23.0), 21.8,
 )
 # Revision/safety identity is kept on the bottom silkscreen where it remains legible.
-for s, x in (("THERMO TC+ TC-", 7), ("SSR 3V3 SSR-", 18), ("ESC 24 GND PWM GND", 34),
-             ("FAN 24 FAN-", 62), ("POWER 24 GND", 82)):
-    text(s, x, 52, pcbnew.B_SilkS)
+# Field terminal labels, one per pad on both sides (derived from the pad nets).
+terminal_labels.apply(b)
 text("GPIO 3 46 9 10 48 45", 34, 24, pcbnew.B_SilkS)
 text("USB-C DATA / FLASH", 15, 11, pcbnew.B_SilkS)
 text("USB + ESD", 17.5, 18.5, pcbnew.B_SilkS)
