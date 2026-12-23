@@ -1,4 +1,4 @@
-import {openRoasterView} from './usb-view-handoff.js?v=fan-settings234';
+import {openRoasterView} from './usb-view-handoff.js?v=core251';
 import {releaseForRoaster} from './usb-page-handoff.js';
 import {writeMachineConfiguration, configMatches} from './temperature-config.js';
 import {ConfigSerialTransport} from './config-serial.js?v=usb-read-recovery1';

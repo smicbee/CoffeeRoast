@@ -13,7 +13,7 @@ export async function openRoasterView(transfer, {view} = {}) {
   if (!response.ok) throw new Error('Röstansicht konnte nicht geladen werden.');
   const next = new DOMParser().parseFromString(await response.text(), 'text/html');
   const scripts = [...next.querySelectorAll('script[src]')].map(script => ({src: new URL(script.getAttribute('src'), target).href, type: script.type}));
-  if (!next.getElementById('usbConnectBtn') || !scripts.some(script => script.src.includes('/roaster-usb-bridge.js'))) throw new Error('Röstansicht ist unvollständig.');
+  if (!next.getElementById('usbConnectBtn') || !scripts.some(script => script.src.includes('/roaster-usb-bridge.js?v=core251'))) throw new Error('Röstansicht ist unvollständig.');
   next.querySelectorAll('script').forEach(script => script.remove());
   const owned = transfer();
   if (!owned?.connected) throw new Error('USB-Verbindung wurde inzwischen getrennt.');

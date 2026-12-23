@@ -22,7 +22,7 @@ VERSION="$(sed -n 's/^constexpr char kFirmwareVersion\[\] = "\(.*\)";$/\1/p' "$S
 rm -rf -- "$OUTPUT"
 mkdir -p "$OUTPUT"
 "$ARDUINO_CLI" compile --warnings all --fqbn "$FQBN" \
-  --build-property 'compiler.cpp.extra_flags=-DCOFFEEROAST_PROTOTYPE_OPEN_LOOP_HEATING=1 -DCOFFEEROAST_LOCAL_WEB_CONTROL=1' \
+  --build-property 'compiler.cpp.extra_flags=-DCOFFEEROAST_LOCAL_WEB_CONTROL=1 -DCOFFEEROAST_MDNS_ENABLED=0 -DCOFFEEROAST_PROTOTYPE_OPEN_LOOP_HEATING=1' \
   --library "$LIBRARY" --output-dir "$OUTPUT" "$SKETCH"
 APP="$OUTPUT/CoffeeRoastStandalone.ino.bin"
 MERGED="$OUTPUT/CoffeeRoastStandalone.ino.merged.bin"

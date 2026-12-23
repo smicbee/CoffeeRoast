@@ -6845,7 +6845,7 @@ void setup() {
   WiFi.onEvent(onWifiStationEvent);
   batchMassPersistenceQueue = createRuntimeQueue(1U, sizeof(std::uint16_t));
   if (batchMassPersistenceQueue != nullptr && preferencesMutex != nullptr &&
-      xTaskCreatePinnedToCore(batchMassPersistenceTaskEntry, "coffeeroast-mass-nvs", 3072U,
+      xTaskCreatePinnedToCore(batchMassPersistenceTaskEntry, "coffeeroast-mass-nvs", 4096U,
                               nullptr, 1U, nullptr,
                               ARDUINO_RUNNING_CORE == 0 ? 1 : 0) != pdPASS) {
     batchMassPersistenceQueue = nullptr;

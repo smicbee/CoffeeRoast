@@ -1,4 +1,4 @@
-import {takeViewTransport} from './usb-view-handoff.js?v=1';
+import {takeViewTransport} from './usb-view-handoff.js?v=core251';
 import {consumeRoasterPort, waitForVisible, connectHandoff} from './usb-page-handoff.js?v=2';
 import {ConfigSerialTransport} from './config-serial.js?v=usb-connect-queue2';
 
