@@ -11,8 +11,8 @@ android {
         applicationId = "de.coffeeroast.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.3.28"
+        versionCode = 35
+        versionName = "0.3.29"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
