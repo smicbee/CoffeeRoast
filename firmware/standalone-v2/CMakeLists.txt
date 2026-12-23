@@ -38,6 +38,15 @@ add_test(NAME coffeeroast_log_fetch_recovery
 add_executable(coffeeroast_fan_limit_tests tests/test_fan_limit.cpp)
 target_link_libraries(coffeeroast_fan_limit_tests PRIVATE coffeeroast_core)
 add_test(NAME coffeeroast_fan_limit_tests COMMAND coffeeroast_fan_limit_tests)
+add_executable(coffeeroast_fan_minimum_tests tests/test_fan_minimum.cpp src/fan_limit.cpp)
+target_include_directories(coffeeroast_fan_minimum_tests PRIVATE src)
+target_compile_features(coffeeroast_fan_minimum_tests PRIVATE cxx_std_17)
+add_test(NAME coffeeroast_fan_minimum_tests COMMAND coffeeroast_fan_minimum_tests)
+add_test(NAME coffeeroast_recovery_recipe_gate
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_recovery_recipe_gate.py)
+find_program(COFFEEROAST_NODE node)
+add_test(NAME coffeeroast_heater_pulse_supervision
+  COMMAND ${COFFEEROAST_NODE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_heater_pulse_supervision.mjs)
 add_executable(coffeeroast_machine_defaults_tests tests/test_machine_defaults.cpp)
 target_link_libraries(coffeeroast_machine_defaults_tests PRIVATE coffeeroast_core)
 add_test(NAME coffeeroast_machine_defaults_tests COMMAND coffeeroast_machine_defaults_tests)

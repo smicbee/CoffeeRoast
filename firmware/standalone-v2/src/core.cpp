@@ -1869,7 +1869,7 @@ bool StandaloneController::fanCommandSufficient(const SensorFrame& sensors) cons
   if (!fanLimitConfigured() || absoluteFanLimitPercent() < config_.minimumHeatingFanPercent ||
       !validFanPercent(sensors.fanAppliedPercent) ||
       sensors.fanAppliedPercent > absoluteFanLimitPercent() ||
-      sensors.fanAppliedPercent < config_.minimumHeatingFanPercent) {
+      !fanAppliedMeetsMinimum(sensors.fanAppliedPercent, config_.minimumHeatingFanPercent)) {
     return false;
   }
   return sensors.fanFeedbackValid || config_.allowOpenLoopHeating;

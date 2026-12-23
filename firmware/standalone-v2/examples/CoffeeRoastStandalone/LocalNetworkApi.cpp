@@ -2328,7 +2328,8 @@ void LocalNetworkApi::sendRecipeUpload() {
   recipeUploadComplete_ = false;
   recipeUploadSize_ = 0U;
   sendRecipeMutationResult(
-      recipeMutationHandler_(RecipeMutationAction::Upsert, id.data(), recipeResponse_));
+      recipeMutationHandler_(RecipeMutationAction::Upsert, id.data(), recipeResponse_,
+                             usbSelfRequestAllowed()));
 }
 
 void LocalNetworkApi::sendRecipeActivate() {
@@ -2344,7 +2345,8 @@ void LocalNetworkApi::sendRecipeActivate() {
   }
   sendRecipeMutationResult(recipeMutationHandler_ == nullptr
       ? RecipeStoreResult::StorageUnavailable
-      : recipeMutationHandler_(RecipeMutationAction::Activate, id.data(), nullptr));
+      : recipeMutationHandler_(RecipeMutationAction::Activate, id.data(), nullptr,
+                               usbSelfRequestAllowed()));
 }
 
 void LocalNetworkApi::sendRecipeDelete() {
@@ -2360,7 +2362,8 @@ void LocalNetworkApi::sendRecipeDelete() {
   }
   sendRecipeMutationResult(recipeMutationHandler_ == nullptr
       ? RecipeStoreResult::StorageUnavailable
-      : recipeMutationHandler_(RecipeMutationAction::Delete, id.data(), nullptr));
+      : recipeMutationHandler_(RecipeMutationAction::Delete, id.data(), nullptr,
+                               usbSelfRequestAllowed()));
 }
 
 void LocalNetworkApi::sendLogs() {

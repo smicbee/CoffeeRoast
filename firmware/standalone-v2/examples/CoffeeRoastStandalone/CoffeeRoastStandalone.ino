@@ -150,7 +150,7 @@ constexpr std::uint32_t kEscPwmFrequencyHz = 50U;
 constexpr std::uint8_t kEscPwmResolutionBits = 14U;
 constexpr std::uint32_t kEscMinimumPulseUs = 1000U;
 constexpr std::uint32_t kEscMaximumPulseUs = 2000U;
-constexpr char kFirmwareVersion[] = "2.0.0-core250";
+constexpr char kFirmwareVersion[] = "2.0.0-core251";
 // Reset reports upload by default. Custom builds can disable reporting
 // explicitly with COFFEEROAST_RESET_REPORTING=0.
 #if !defined(COFFEEROAST_RESET_REPORTING) || COFFEEROAST_RESET_REPORTING == 1
@@ -809,6 +809,7 @@ portMUX_TYPE mqttRequestIdMux = portMUX_INITIALIZER_UNLOCKED;
 std::uint32_t nextMqttRequestId = 0U;
 volatile bool mqttPersistencePending = false;
 struct RecipeMutationRequest {
+  bool usbSelfRequest{false};
   RecipeMutationAction action{RecipeMutationAction::Upsert};
   std::array<char, kRecipeIdCapacity> id{};
   std::array<std::uint8_t, coffeeroast::kRecipeRecordCapacity> record{};
@@ -826,6 +827,7 @@ struct RecipeAuthorizationRequest {
   std::array<char, kRecipeIdCapacity> id{};
   std::uint32_t requestId{0U};
   std::uint32_t deadlineMs{0U};
+  bool usbSelfRequest{false};
 };
 struct RecipeActivationCommit {
   coffeeroast::Recipe recipe{};
@@ -890,7 +892,8 @@ coffeeroast::OtaPolicyError handleOtaLifecycle(
     OtaLifecycleAction action, const coffeeroast::OtaManifest& manifest,
     const char* clientId, std::uint64_t leaseToken);
 RecipeStoreResult handleRecipeMutation(RecipeMutationAction action, const char* id,
-                                       const coffeeroast::Recipe* recipe);
+                                       const coffeeroast::Recipe* recipe, bool usbSelfRequest);
+bool recoveryApAllowsControl(bool usbSelfRequest);
 bool recipeMutationBusy();
 void forceSafePins();
 bool configureFanOutputMode(coffeeroast::FanControlMode requestedMode);
@@ -999,7 +1002,8 @@ bool controllerAllowsRecipeLoad() {
   const bool quiescent = state == coffeeroast::RoastState::Idle ||
                          state == coffeeroast::RoastState::Ready ||
                          state == coffeeroast::RoastState::Completed;
-  return quiescent && !fanLimitPersistencePending && !temperatureWritePending && !escDebugIsActive() && !recipeMutationBusy() && !recoveryApActive &&
+  return quiescent && !fanLimitPersistencePending && !temperatureWritePending && !escDebugIsActive() && !recipeMutationBusy() &&
+         recoveryApAllowsControl(true) &&
          !recoveryApStartPending && !recoveryCandidateStartPending &&
          !recoveryWifiTransitionPending && !wifiCandidateStartPending && !runStartPersistencePending &&
          !runClearPersistencePending && !pairingPersistencePending && !wifiPersistencePending;
@@ -3211,7 +3215,8 @@ void applyOutput(const coffeeroast::OutputSnapshot& output, std::uint32_t deltaM
                            output.fault == coffeeroast::FaultCode::None && output.heaterOn &&
                            controller.fanLimitConfigured() &&
                            configuredFanCeilingPercent() >= storedCalibration.fan.minimumFanPercent &&
-                           fanAppliedPercent >= storedCalibration.fan.minimumFanPercent;
+                           coffeeroast::fanAppliedMeetsMinimum(
+                               fanAppliedPercent, storedCalibration.fan.minimumFanPercent);
   writeHeaterOutput(heatAllowed, output.heaterDemandPercent, "controller");
 }
 
@@ -3335,7 +3340,8 @@ void applyCalibrationOutput(const coffeeroast::CalibrationControl& output,
                            currentSensorOk(nowMs) && demand > 0.0F && demand <= 50.0F &&
                            controller.fanLimitConfigured() &&
                            configuredFanCeilingPercent() >= storedCalibration.fan.minimumFanPercent &&
-                           fanAppliedPercent >= storedCalibration.fan.minimumFanPercent;
+                           coffeeroast::fanAppliedMeetsMinimum(
+                               fanAppliedPercent, storedCalibration.fan.minimumFanPercent);
   const bool heaterOn = calibrationHeaterWindow.update(nowMs, demand, heatAllowed);
   writeHeaterOutput(heaterOn, demand, "diagnostic");
 }
@@ -5285,7 +5291,7 @@ void processPairingExchangeRequests(std::uint32_t nowMs) {
 }
 
 RecipeStoreResult handleRecipeMutation(RecipeMutationAction action, const char* id,
-                                       const coffeeroast::Recipe* recipe) {
+                                       const coffeeroast::Recipe* recipe, bool usbSelfRequest) {
   if (id == nullptr || !coffeeroast::validControlIdentifier(id, kRecipeIdCapacity)) {
     return RecipeStoreResult::InvalidId;
   }
@@ -5297,6 +5303,7 @@ RecipeStoreResult handleRecipeMutation(RecipeMutationAction action, const char* 
   std::memset(&request, 0, sizeof(request));
   request.action = RecipeMutationAction::Upsert;
   request.action = action;
+  request.usbSelfRequest = usbSelfRequest;
   std::strncpy(request.id.data(), id, request.id.size() - 1U);
   if (action == RecipeMutationAction::Upsert ||
       action == RecipeMutationAction::UpsertAndActivate) {
@@ -5357,6 +5364,7 @@ void recipeStorageTaskLoop() {
     authorization.id = request.id;
     authorization.requestId = request.requestId;
     authorization.deadlineMs = request.deadlineMs;
+    authorization.usbSelfRequest = request.usbSelfRequest;
     RecipeStoreResult result = RecipeStoreResult::StorageUnavailable;
     RecipeAuthorizationDecision& decision = recipeStorageDecisionScratch;
     std::memset(&decision, 0, sizeof(decision));
@@ -5518,8 +5526,8 @@ void processRecipeAuthorizationRequests(std::uint32_t nowMs) {
     decision.result = RecipeStoreResult::BuiltInImmutable;
   } else if (activeConflict) {
     decision.result = RecipeStoreResult::ActiveConflict;
-  } else if (!quiescent || recoveryApActive || recoveryApStartPending ||
-             recoveryCandidateStartPending || recoveryWifiTransitionPending || wifiTestPending ||
+  } else if (!quiescent || !recoveryApAllowsControl(request.usbSelfRequest) ||
+             recoveryApStartPending || recoveryCandidateStartPending || recoveryWifiTransitionPending || wifiTestPending ||
              wifiCandidateStartPending ||
              wifiScanPending || activeRunContextValid || runFinishQueued || recipeMutationBusy() ||
              runStartPersistencePending || runClearPersistencePending || pairingPersistencePending ||
@@ -5998,6 +6006,7 @@ void commitRecipe() {
   request.requestId = allocateRecipeRequestId();
   request.deadlineMs = millis() + 5'000U;
   request.serialCompletion = true;
+  request.usbSelfRequest = true;
   serialRecipeCommitPending = true;
   serialRecipeCommitRequestId = request.requestId;
   serialRecipeCommitDeadlineMs = request.deadlineMs + 2'000U;

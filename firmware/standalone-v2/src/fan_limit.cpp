@@ -91,6 +91,11 @@ std::uint8_t fanPwmDuty(float requested, const FanLimit& limit) {
   const auto maximum = static_cast<std::uint32_t>(limit.centipercent) * 255U / 10000U;
   return static_cast<std::uint8_t>(std::min(desired, maximum));
 }
+bool fanAppliedMeetsMinimum(float applied, float minimum) {
+  if (!std::isfinite(applied) || !std::isfinite(minimum)) return false;
+  const double step = std::floor(static_cast<double>(minimum) * 255.0 / 100.0);
+  return static_cast<double>(applied) >= step * 100.0 / 255.0 - 0.001;
+}
 std::uint32_t fanEscDuty(float requested, const FanLimit& limit,
                          std::uint32_t minimum, std::uint32_t maximum,
                          std::uint32_t period, std::uint32_t resolution) {

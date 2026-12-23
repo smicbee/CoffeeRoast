@@ -172,7 +172,8 @@ using AutoEnrollIssueHandler = bool (*)(const char* clientId,
 using AutoEnrollAuthenticateHandler = bool (*)(const char* clientId, const char* token);
 enum class RecipeMutationAction : std::uint8_t { Upsert, Activate, Delete, UpsertAndActivate };
 using RecipeMutationHandler = RecipeStoreResult (*)(RecipeMutationAction action, const char* id,
-                                                     const coffeeroast::Recipe* recipe);
+                                                     const coffeeroast::Recipe* recipe,
+                                                     bool usbSelfRequest);
 enum class RecoveryWifiAction : std::uint8_t { Configure, Forget };
 using RecoveryWifiHandler = bool (*)(RecoveryWifiAction action,
                                     const coffeeroast::WifiCredentials& credentials);

@@ -536,7 +536,7 @@ def main() -> int:
     if re.search(r"coffeeroast::Recipe\s+\w+\s*\{\}", upload_span):
         raise AssertionError(
             f"{NETWORK}: CRR2 upload decode must use bounded member scratch, not HTTP stack")
-    if "recipeMutationHandler_(RecipeMutationAction::Upsert, id.data(), recipeResponse_)" not in upload_span:
+    if "recipeMutationHandler_(RecipeMutationAction::Upsert, id.data(), recipeResponse_," not in upload_span:
         raise AssertionError(f"{NETWORK}: recipe upload must use the member recipe scratch")
 
     if "COFFEEROAST_VALIDATED_AIRFLOW_INTERLOCK" in build_opt:
