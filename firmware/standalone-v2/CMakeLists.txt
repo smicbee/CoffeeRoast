@@ -26,6 +26,9 @@ if(COFFEEROAST_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 enable_testing()
+add_test(NAME coffeeroast_mobile_autostop_browser
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_mobile_autostop_browser.py)
+set_tests_properties(coffeeroast_mobile_autostop_browser PROPERTIES SKIP_RETURN_CODE 77)
 add_test(NAME coffeeroast_normal_cooling_ui
   COMMAND node ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_normal_cooling_ui.cjs)
 add_test(NAME coffeeroast_calibration_cache_lock

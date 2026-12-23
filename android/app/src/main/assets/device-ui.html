@@ -35,7 +35,15 @@
   #live #roastBox h2,#live #liveRecipeSummary,#live .recipe-actions{display:none}
   #live .recipe-picker label{gap:4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
   #live #liveRecipe{min-height:44px;padding:0 10px}
-  #live #controlBox{display:none!important}
+  /* Phone view: #mobileRoastAction replaces Start/Stop, but Auto-Stop stays operable here. */
+  #live #controlBox>h2,#live #controlBox>.control-grid,#live #controlHint{display:none!important}
+  /* Keep chart and the big Start/Stop button where they were: Auto-Stop sits below them. */
+  #live .control-rail{display:contents}
+  #live .mobile-process-overview{order:-3}
+  #live #roastBox{order:-2}
+  #live .instrument{order:-1}
+  #live #controlBox{order:1;padding:9px 10px}
+  #live #controlBox .auto-stop{margin-top:0;padding-top:0;border-top:0}
   .mobile-roast-action{display:block;width:100%;min-height:58px;font-size:1.08rem}
   .catalog-toolbar{grid-template-columns:1fr 1fr}.catalog-toolbar input{grid-column:1/-1}
   #recipes .catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
