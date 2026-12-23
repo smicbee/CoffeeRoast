@@ -1,125 +1,519 @@
-import{WebSerialTransport,SimulationTransport,EXPECTED_FIRMWARE}from'./serial.js?v=20260728-cooling1';
-import{loadBuiltInRecipes,parseRecipe}from'./recipes.js?v=20260728-pid1';
-import{RoastEngine,RoastState,calibratePidFromSamples}from'./engine.js?v=20260728-cooling1';
-import{RoastChart,formatTime}from'./chart.js?v=20260711-light1';
-const $=id=>document.getElementById(id),engine=new RoastEngine(),chart=new RoastChart($('roastChart'),$('chartTooltip'));
-let recipes=[],simulation=false,toastTimer,connecting=false,pendingFirmwareVerification=false;const logLines=[],REMEMBERED_CONTROLLER_KEY='coffeeRoast.rememberedController',PID_STORAGE_KEY='coffeeRoast.pidSettings.v1',LEGACY_PID_STORAGE_KEY='coffeeRoast.pidCalibration',DEFAULT_PID=Object.freeze({kp:1.5,ki:.7,kd:3.55});
+import {openRoasterView} from './usb-view-handoff.js?v=fan-settings234';
+import {releaseForRoaster} from './usb-page-handoff.js';
+import {writeMachineConfiguration, configMatches} from './temperature-config.js';
+import {ConfigSerialTransport} from './config-serial.js?v=usb-read-recovery1';
+import {reportDiagnostic} from './diagnostics.js?v=20260830-telemetry1';
+import {wifiHttpUrl} from './wifi-address.js?v=20260830-wifi-address1';
 
-async function boot(){
-  $('browserHint').hidden=WebSerialTransport.isSupported();applyTheme(document.documentElement.dataset.theme||'dark');bindEvents();
-  try{recipes=await loadBuiltInRecipes();recipes.sort((a,b)=>a.name.localeCompare(b.name,'de'));renderRecipeOptions();selectRecipe(Math.min(Number(localStorage.getItem('coffeeRoast.recipeIndex')||0),recipes.length-1))}catch(error){fail(error)}
-  engine.addEventListener('update',event=>render(event.detail));engine.emit();
-  await autoConnectRemembered();
-}
-function applyTheme(theme,persist=false){
-  const light=theme==='light';document.documentElement.dataset.theme=light?'light':'dark';
-  const button=$('themeButton');if(button){button.textContent=light?'☾ Dunkel':'☀ Hell';button.setAttribute('aria-pressed',String(light))}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',light?'#f3eee7':'#0c0d10');
-  if(persist)localStorage.setItem('coffeeRoast.theme',light?'light':'dark');chart.draw();
-}
-function bindEvents(){
-  $('connectButton').addEventListener('click',()=>engine.connected?disconnect():connect());$('themeButton').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light',true));$('simulationButton').addEventListener('click',toggleSimulation);$('primaryActionButton').addEventListener('click',primaryAction);$('cooldownButton').addEventListener('click',()=>engine.coolDown('Manuelle Abkühlung'));$('refreshStatusButton').addEventListener('click',refreshStatus);$('autoPidButton').addEventListener('click',runAutoPidCalibration);$('sendDebugCommandButton').addEventListener('click',sendDebugCommand);$('debugCommandInput').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();sendDebugCommand()}});$('manualTempSlider').addEventListener('input',syncManualControls);$('manualFanSlider').addEventListener('input',syncManualControls);$('applyManualControlButton').addEventListener('click',applyManualControl);$('stopManualControlButton').addEventListener('click',()=>engine.coolDown('Manuelle Regelung beendet'));
-  $('recipeSelect').addEventListener('change',event=>selectRecipe(Number(event.target.value)));$('loadRecipeButton').addEventListener('click',()=>$('recipeFileInput').click());$('recipeFileInput').addEventListener('change',importRecipe);
-  $('fanSlider').addEventListener('input',event=>{engine.initialFanPercent=Number(event.target.value);$('fanSliderValue').textContent=`${event.target.value} %`});
-  $('firstCrackInput').addEventListener('change',event=>{engine.expectedFirstCrack=clamp(Number(event.target.value),0,240);event.target.value=engine.expectedFirstCrack;engine.emit()});
-  ['autoDropEnabled','dropMode','dropTarget'].forEach(id=>$(id).addEventListener('change',applyAutoDrop));$('resetZoomButton').addEventListener('click',()=>chart.reset());$('exportButton').addEventListener('click',exportCsv);$('uploadRoastButton').addEventListener('click',openUploadRoast);$('uploadRoastConsent').addEventListener('change',event=>$('confirmUploadRoastButton').disabled=!event.target.checked);$('confirmUploadRoastButton').addEventListener('click',event=>{event.preventDefault();if(event.currentTarget.dataset.done==='1')$('uploadRoastDialog').close();else uploadRoast()});['kpInput','kiInput','kdInput'].forEach(id=>$(id).addEventListener('change',applyPid));
-  window.addEventListener('beforeunload',event=>{if([RoastState.PREHEATING,RoastState.RUNNING,RoastState.MANUAL].includes(engine.state)){event.preventDefault();event.returnValue='Der Röster ist aktiv.'}});navigator.serial?.addEventListener('disconnect',()=>{if(engine.connected){engine.enterFailsafe('USB-Verbindung getrennt');showToast('USB-Verbindung getrennt – Failsafe aktiv.',true)}});
-  $('firmwareFlashButton').addEventListener('click',()=>{pendingFirmwareVerification=true;setFirmwareVerification('Flashvorgang läuft; anschließend wird Version 1.3.2 geprüft.','checking')});
+const $ = id => document.getElementById(id);
+let transport = null;
+let schema = null;
+let values = null;
+let toastTimer = 0;
+let wifiNetworks = [];
 
-  $('verifyFirmwareButton').addEventListener('click',()=>verifyInstalledFirmware(true));
-  document.addEventListener('closed',event=>{if(event.target?.tagName==='EWT-INSTALL-DIALOG'&&pendingFirmwareVerification){pendingFirmwareVerification=false;setTimeout(()=>verifyInstalledFirmware(false),2500)}});
-  const systemMenu=$('systemMenu');systemMenu.addEventListener('toggle',()=>{systemMenu.querySelector('summary').setAttribute('aria-expanded',String(systemMenu.open));if(systemMenu.open&&engine.connected)refreshStatus()});
-  document.addEventListener('pointerdown',event=>{if(systemMenu.open&&!systemMenu.contains(event.target))systemMenu.open=false});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&systemMenu.open){systemMenu.open=false;systemMenu.querySelector('summary').focus()}});
+const optionLabels = Object.freeze({
+  'pwm-open-loop': 'Direktes PWM-Signal',
+  'esc-servo-pwm-open-loop': 'ESC über RC-Servo-PWM (1–2 ms)'
+});
+const sharedFanSettingKeys = new Set(['fanControlMode', 'startFanPercent', 'calibrationMass', 'calibrationFan', 'minimumFanPercent', 'fallbackFanPercent', 'fanLimitPercent']);
+
+function setMessage(node, text, type = '') {
+  node.textContent = text;
+  node.className = `message${type ? ` ${type}` : ''}`;
 }
-function setFirmwareVerification(message,level='checking'){$('firmwareVerification').textContent=message;$('firmwareVerification').dataset.level=level}
-async function verifyInstalledFirmware(requestPort=false){
-  if(engine.connected){setFirmwareVerification('Controller zuerst sicher trennen, dann Version prüfen.','error');return}
-  const button=$('verifyFirmwareButton');button.disabled=true;setFirmwareVerification(`Starte Controller und prüfe Firmware ${EXPECTED_FIRMWARE.minimumVersion} …`,'checking');
-  let verifier,lastError;
-  try{
-    let ports;
-    if(requestPort)ports=[await navigator.serial.requestPort()];
-    else ports=(await navigator.serial.getPorts()).filter(port=>{const info=port.getInfo?.()||{};return !info.usbVendorId||info.usbVendorId===0x303a});
-    if(!ports.length)throw new Error('Controller nach dem Flashen nicht gefunden. Bitte „Installierte Version prüfen“ anklicken und den ESP auswählen.');
-    for(const port of ports){
-      verifier=new WebSerialTransport(addLog);
-      try{
-        await verifier.connect(port);
-        const snapshot=await verifier.getSnapshot();
-        const exact=snapshot.version===EXPECTED_FIRMWARE.minimumVersion&&snapshot.protocol===EXPECTED_FIRMWARE.protocol&&snapshot.hardware===EXPECTED_FIRMWARE.hardware;
-        if(!exact)throw new Error(`Falsche Firmware: ${snapshot.version||'ohne Version'}, Protokoll ${snapshot.protocol||'unbekannt'}, Hardware ${snapshot.hardware||'unbekannt'}. Erwartet ${EXPECTED_FIRMWARE.minimumVersion} / ${EXPECTED_FIRMWARE.protocol} / ${EXPECTED_FIRMWARE.hardware}.`);
-        setFirmwareVerification(`✓ Verifiziert: Firmware ${snapshot.version} · Protokoll ${snapshot.protocol} · RevA.2 ESP32-S3-WROOM-1-N8R8`,'success');
-        showToast(`Firmware ${snapshot.version} nach dem Flashen verifiziert.`);
-        return;
-      }catch(error){lastError=error}finally{try{await verifier.disconnect(false)}catch{} verifier=null}
+
+function toast(text, error = false) {
+  clearTimeout(toastTimer);
+  const node = $('toast');
+  node.textContent = text;
+  node.style.background = error ? 'var(--danger)' : 'var(--text)';
+  node.hidden = false;
+  toastTimer = setTimeout(() => { node.hidden = true; }, 4200);
+}
+
+function parseKind(line, kind) {
+  try {
+    const payload = JSON.parse(line);
+    return payload?.kind === kind ? payload : null;
+  } catch { return null; }
+}
+
+async function requestJson(command, kind, timeout = 3000) {
+  const line = await transport.request(command, candidate => Boolean(parseKind(candidate, kind)), timeout);
+  return JSON.parse(line);
+}
+
+async function loadFirmwareManifest() {
+  try {
+    const response = await fetch('firmware/manifest-current.json', {cache: 'no-store'});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const manifest = await response.json();
+    $('firmwareName').textContent = manifest.name || 'CoffeeRoast Firmware';
+    $('firmwareVersion').textContent = manifest.version ? `Version ${manifest.version}` : 'Installationspaket bereit';
+  } catch (error) {
+    $('firmwareVersion').textContent = 'Manifest konnte nicht gelesen werden';
+    setMessage($('firmwareStatus'), `Firmwarepaket nicht verfügbar: ${error.message}`, 'error');
+  }
+}
+
+function setConnected(connected) {
+  $('connectionState').textContent = connected ? transport.portName : 'Nicht verbunden';
+  $('connectionState').classList.toggle('connected', connected);
+  $('connectButton').textContent = connected ? 'Verbindung trennen' : 'Controller verbinden';
+  $('configEmpty').hidden = connected;
+  $('configForm').hidden = !connected;
+  for (const id of ['wifiScanButton', 'wifiNetworkSelect', 'wifiSsid', 'wifiPassphrase', 'wifiSaveButton']) $(id).disabled = !connected;
+  if (!connected) $('wifiState').textContent = 'Controller verbinden';
+}
+
+async function connect(portOrRequest = true) {
+  if (transport?.connected) return disconnect();
+  reportDiagnostic('config.connect.start', {stage: portOrRequest === true ? 'manual' : 'post-flash'});
+  $('connectButton').disabled = true;
+  $('connectionState').textContent = 'Verbindung wird hergestellt …';
+  try {
+    transport = new ConfigSerialTransport(message => reportDiagnostic('serial.read.error', {message}));
+    await transport.connect(portOrRequest);
+    setConnected(true);
+    await reloadConfiguration();
+    await loadWifiStatus().catch(error => {
+      reportDiagnostic('wifi.status.error', {errorName: error?.name || 'Error', errorMessage: error?.message || String(error)});
+      setMessage($('wifiStatus'), `WLAN-Status nicht verfügbar: ${error.message}`, 'error');
+    });
+    toast('Controller verbunden. Konfiguration geladen.');
+    reportDiagnostic('config.connect.success', {connected: true});
+    return true;
+  } catch (error) {
+    if (transport?.connected) await transport.disconnect();
+    transport = null;
+    setConnected(false);
+    toast(error.message, true);
+    reportDiagnostic('config.connect.error', {connected: false, errorName: error?.name || 'Error', errorMessage: error?.message || String(error)});
+    return false;
+  } finally {
+    $('connectButton').disabled = false;
+  }
+}
+
+async function disconnect() {
+  $('connectButton').disabled = true;
+  try { await transport?.disconnect(); } finally {
+    transport = null;
+    schema = null;
+    values = null;
+    $('configGroups').replaceChildren();
+    setConnected(false);
+    setMessage($('configStatus'), '');
+    setMessage($('escResult'), 'Noch nicht geprüft.');
+    wifiNetworks = [];
+    renderWifiNetworks([]);
+    $('wifiSsid').value = '';
+    $('wifiPassphrase').value = '';
+    setMessage($('wifiStatus'), 'Controller verbinden, um WLAN zu suchen.');
+    renderWifiReachability(null);
+    $('connectButton').disabled = false;
+  }
+}
+
+async function reloadConfiguration() {
+  setMessage($('configStatus'), 'Konfiguration wird gelesen …');
+  try {
+    const nextSchema = await requestJson('config schema', 'config.schema', 4000);
+    const nextValues = await requestJson('config read', 'config.values', 4000);
+    if (nextSchema.schemaVersion !== nextValues.schemaVersion) throw new Error('Schema und Werte haben unterschiedliche Versionen.');
+    schema = nextSchema;
+    values = nextValues.values;
+    renderConfiguration();
+    setMessage($('configStatus'), 'Einstellungen geladen.', 'success');
+  } catch (error) {
+    setMessage($('configStatus'), `Konfiguration konnte nicht gelesen werden: ${error.message}`, 'error');
+    throw error;
+  }
+}
+
+async function restorePostFlashConfiguration(backup) {
+  if (!backup || backup.format !== 'coffeeroast-recoverable-config') return;
+  if (backup.schemaVersion !== schema?.schemaVersion) {
+    throw new Error('Gesicherte Konfiguration gehört zu einem inkompatiblen Schema.');
+  }
+  if (JSON.stringify(values) === JSON.stringify(backup.values)) {
+    reportDiagnostic('flash.config-restore.readback', {restored: false, unchanged: true});
+    return;
+  }
+  setMessage($('firmwareStatus'), 'Gesicherte Maschinenkonfiguration wird wiederhergestellt …');
+  const response = await writeMachineConfiguration(requestJson, backup.values);
+  if (!response.ok) throw new Error(response.code || 'Wiederherstellung der Maschinenkonfiguration abgelehnt.');
+  await reloadConfiguration();
+  if (!configMatches(values, backup.values)) throw new Error('Wiederherstellung der Maschinenkonfiguration konnte nicht verifiziert werden.');
+  reportDiagnostic('flash.config-restore.success', {schemaVersion: backup.schemaVersion, revision: response.revision});
+}
+
+function renderConfiguration() {
+  const host = $('configGroups');
+  host.replaceChildren();
+  const remaining = (schema.groups || []).flatMap(group => group.settings || []);
+  const sections = [
+    ['Temperaturmessung', ['temperatureFactor']],
+    ['PID-Regelung', ['pidKp', 'pidKi', 'pidKd', 'pidFutureMs']],
+    ['Erweiterte PID-Einstellungen', ['pidDerivativeFilter', 'pidIntegralMin', 'pidIntegralMax'], true],
+  ];
+  const used = new Set();
+  for (const [label, keys, collapsed] of sections) {
+    const settings = keys.map(key => remaining.find(setting => setting.key === key)).filter(setting => setting && !sharedFanSettingKeys.has(setting.key));
+    if (!settings.length) continue;
+    const section = document.createElement(collapsed ? 'details' : 'section');
+    section.className = 'config-group';
+    const title = document.createElement(collapsed ? 'summary' : 'h3');
+    title.textContent = label;
+    const grid = document.createElement('div'); grid.className = 'field-grid';
+    for (const setting of settings) { grid.append(buildField(setting)); used.add(setting.key); }
+    section.append(title, grid); host.append(section);
+  }
+  // New firmware fields remain editable rather than disappearing from a fixed allowlist.
+  for (const group of schema.groups || []) {
+    const settings = (group.settings || []).filter(setting => !used.has(setting.key) && !sharedFanSettingKeys.has(setting.key));
+    if (!settings.length) continue;
+    const section = document.createElement('section'); section.className = 'config-group';
+    const title = document.createElement('h3'); title.textContent = group.label;
+    const grid = document.createElement('div'); grid.className = 'field-grid';
+    for (const setting of settings) grid.append(buildField(setting));
+    section.append(title, grid); host.append(section);
+  }
+}
+
+
+function buildField(setting) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'field';
+  const label = document.createElement('label');
+  label.htmlFor = `config-${setting.key}`;
+  label.textContent = setting.label;
+  let input;
+  if (setting.type === 'enum') {
+    input = document.createElement('select');
+    for (const value of setting.options || []) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = optionLabels[value] || value;
+      input.append(option);
     }
-    throw lastError||new Error('Kein antwortender CoffeeRoast-Controller gefunden.');
-  }catch(error){setFirmwareVerification(`✗ Verifikation fehlgeschlagen: ${error.message}`,'error');showToast('Flash abgeschlossen, aber Firmwareversion konnte nicht bestätigt werden.',true)}
-  finally{if(verifier)try{await verifier.disconnect(false)}catch{}button.disabled=false}
-}
-function makeTransport(){return simulation?new SimulationTransport(addLog):new WebSerialTransport(addLog)}
-async function connect(portOrRequest=true,quiet=false){if(connecting)return;connecting=true;$('connectButton').disabled=true;$('connectionText').textContent=quiet?'Verbinde automatisch …':'ESP32 startet …';$('primaryActionButton').disabled=true;try{engine.setTransport(makeTransport());await engine.connect(portOrRequest);if(!simulation)rememberController(engine.transport.port);if(!quiet)showToast(simulation?'Simulation gestartet.':'CoffeeRoast-Controller verbunden.')}catch(error){if(quiet){addLog(`Autoverbindung nicht möglich: ${error.message}`);$('connectionText').textContent='Controller verbinden'}else fail(error)}finally{connecting=false;$('connectButton').disabled=false;engine.emit()}}
-function rememberController(port){const info=port?.getInfo?.()||{};localStorage.setItem(REMEMBERED_CONTROLLER_KEY,JSON.stringify({usbVendorId:info.usbVendorId||0,usbProductId:info.usbProductId||0}))}
-async function autoConnectRemembered(){
-  if(!WebSerialTransport.isSupported()||engine.connected)return;
-  let remembered;try{remembered=JSON.parse(localStorage.getItem(REMEMBERED_CONTROLLER_KEY)||'null')}catch{return}if(!remembered)return;
-  try{const ports=await navigator.serial.getPorts(),port=ports.find(candidate=>{const info=candidate.getInfo?.()||{};return(!remembered.usbVendorId||info.usbVendorId===remembered.usbVendorId)&&(!remembered.usbProductId||info.usbProductId===remembered.usbProductId)});if(port)await connect(port,true)}catch(error){addLog(`Autoverbindung nicht verfügbar: ${error.message}`)}
-}
-async function disconnect(){try{await engine.disconnect();showToast('Controller sicher getrennt.')}catch(error){fail(error)}}
-async function toggleSimulation(){if(engine.connected)await disconnect();simulation=!simulation;$('simulationButton').setAttribute('aria-pressed',String(simulation));if(simulation)await connect();else showToast('Hardwaremodus aktiv.')}
-async function primaryAction(){if(!engine.connected){await connect();return}if(engine.state===RoastState.IDLE){await engine.beginPreheat();showToast('Lüftervorbereitung gestartet – Heizung bleibt aus.');return}if(engine.state===RoastState.READY){engine.beginRoast();showToast('Röstung gestartet. Bohnen jetzt einfüllen.');return}if(engine.state===RoastState.RUNNING||engine.state===RoastState.PREHEATING){await engine.coolDown('Manuell beendet');return}if(engine.state===RoastState.COOLING){showToast('Abkühlen läuft. Neue Röstung erst unter 60 °C möglich.',true);return}if(engine.state===RoastState.FAILSAFE)showToast('Failsafe aktiv. Ursache beheben und Controller neu verbinden.',true)}
-async function refreshStatus(){try{showToast(await engine.refreshStatus()||'Kein Status empfangen.')}catch(error){fail(error)}}
-async function sendDebugCommand(){
-  const input=$('debugCommandInput'),button=$('sendDebugCommandButton'),result=$('debugCommandResult'),command=input.value.trim().replace(/\s+/g,' ').toLowerCase();
-  const responseRules=new Map([['hello',line=>line.trim().toLowerCase()==='popcorn roaster'],['get temp',isNumericResponse],['get setpoint',isNumericResponse],['get fan',isNumericResponse],['get status',line=>line.startsWith('state=')],['get info',line=>line.startsWith('product=')],['reset failsafe',line=>/^failsafe reset(?: denied)?$/.test(line.trim().toLowerCase())]]),setter=/^(set fan|set setpoint) (\d{1,3})$/.exec(command);
-  if(!engine.connected||simulation){result.textContent='Eine reale Controllerverbindung ist erforderlich.';return}
-  if(!responseRules.has(command)&&!setter){result.textContent='Befehl nicht erlaubt. Nutze einen der dokumentierten Debugbefehle.';return}
-  if(setter&&Number(setter[2])>255){result.textContent='PWM-Wert muss zwischen 0 und 255 liegen.';return}
-  if(setter?.[1]==='set setpoint'&&Number(setter[2])>0&&!(Number.isFinite(engine.actualFan)&&engine.actualFan>=128)){result.textContent='Heizung blockiert: bestätigter Lüfter muss mindestens PWM 128 (50 %) erreichen.';return}
-  if(setter?.[1]==='set fan'&&Number(setter[2])<128&&Number.isFinite(engine.actualHeater)&&engine.actualHeater>0){result.textContent='Lüfterwert blockiert: bei aktiver Heizung sind mindestens PWM 128 (50 %) erforderlich.';return}
-  button.disabled=true;result.textContent=`Sende: ${command} …`;
-  try{if(setter){await engine.transport.send(command);result.textContent=`Gesendet: ${command}. Der aktive Regler kann den Wert sofort wieder überschreiben.`;setTimeout(()=>engine.refreshStatus().catch(()=>{}),250)}else{const answer=await engine.transport.request(command,responseRules.get(command),2200);result.textContent=`${command} → ${answer}`}}catch(error){result.textContent=`Fehler: ${error.message}`}finally{button.disabled=!engine.connected||simulation}
-}
-function isNumericResponse(line){return line.trim()!==''&&Number.isFinite(Number(line.trim()))}
-function syncManualControls(){const temp=Number($('manualTempSlider').value);if(temp>0&&Number($('manualFanSlider').value)<50)$('manualFanSlider').value='50';$('manualTempValue').textContent=`${temp} °C`;$('manualFanValue').textContent=`${$('manualFanSlider').value} %`}
-async function applyManualControl(){try{const target=Number($('manualTempSlider').value),fan=Number($('manualFanSlider').value);await engine.setManualControl(target,fan);syncManualControls();$('manualControlStatus').textContent=`Manuell aktiv: ${target} °C · Lüfter mindestens ${target>0?Math.max(50,fan):fan} %`;showToast('Manuelle PID-Regelung aktiv.')}catch(error){$('manualControlStatus').textContent=error.message;showToast(error.message,true)}}
+  } else {
+    input = document.createElement('input');
+    input.type = 'number';
+    if (Number.isFinite(setting.min)) input.min = String(setting.min);
+    if (Number.isFinite(setting.max)) input.max = String(setting.max);
+    // Older firmware advertises 0.01 for PID floats; it is not a storage limit.
+    const finePid = ['pidKp', 'pidKi', 'pidKd', 'pidDerivativeFilter'].includes(setting.key);
+    if (finePid) input.step = String(Number.isFinite(setting.step) ? Math.min(setting.step, 0.001) : 0.001);
+    else if (Number.isFinite(setting.step)) input.step = String(setting.step);
+    input.inputMode = 'decimal';
+  }
+  input.id = `config-${setting.key}`;
+  input.name = setting.key;
+  input.value = values?.[setting.key] ?? '';
+  input.dataset.type = setting.type;
 
-function renderRecipeOptions(){$('recipeSelect').innerHTML=recipes.map((recipe,index)=>`<option value="${index}">${escapeHtml(recipe.name)}</option>`).join('')}
-function selectRecipe(index){if(!recipes[index])return;$('recipeSelect').value=String(index);engine.setRecipe(recipes[index]);localStorage.setItem('coffeeRoast.recipeIndex',String(index));updateRecipeCard(recipes[index]);restorePidSettings(recipes[index]);chart.reset()}
-function updateRecipeCard(recipe){$('recipeDescription').textContent=recipe.description;$('recipeDuration').textContent=formatTime(recipe.duration);$('recipeEndTemp').textContent=`${Math.round(recipe.endTemp)} °C`;$('recipePointCount').textContent=String(recipe.points.length);$('firstCrackInput').value=String(Math.round(recipe.expectedFirstCrack||208));$('autoPidResult').textContent='Mindestens 30 Messpunkte einer Röstung erforderlich.'}
-async function importRecipe(event){const file=event.target.files?.[0];if(!file)return;try{const recipe=parseRecipe(await file.text(),file.name);recipes.push(recipe);renderRecipeOptions();selectRecipe(recipes.length-1);showToast(`${recipe.name} geladen.`)}catch(error){fail(error)}finally{event.target.value=''}}
-function applyAutoDrop(){const enabled=$('autoDropEnabled').checked,mode=$('dropMode').value,max=mode==='time'?1199:300;$('dropTarget').max=String(max);$('dropTarget').value=String(clamp(Number($('dropTarget').value),1,max));$('dropUnit').textContent=mode==='time'?'s':'°C';engine.setAutoDrop(enabled,mode,Number($('dropTarget').value))}
-function applyPid(){const settings=readPidInputs();if(!settings){showToast('PID-Werte müssen endliche, nichtnegative Zahlen sein.',true);return}savePidSettings(settings);engine.pid.configure({...settings,future:engine.recipe?.pid.future||40});showToast('PID-Werte übernommen und in diesem Browser gespeichert.')}
-function runAutoPidCalibration(){try{const current=readPidInputs()||DEFAULT_PID,tuned=calibratePidFromSamples(engine.samples,current),m=tuned.metrics;$('kpInput').value=tuned.kp.toFixed(3);$('kiInput').value=tuned.ki.toFixed(4);$('kdInput').value=tuned.kd.toFixed(3);engine.pid.configure({...tuned,future:engine.recipe?.pid.future||40});savePidSettings(tuned);$('autoPidResult').textContent=`Übernommen: Kp ${tuned.kp.toFixed(3)} · Ki ${tuned.ki.toFixed(4)} · Kd ${tuned.kd.toFixed(3)} | Ø Sollfehler ${signed(m.meanError)} °C · RMSE ${m.rmse.toFixed(1)} °C · Faktor ${m.factor.toFixed(2)}`;showToast('Auto-PID-Werte berechnet und im Browser gespeichert.')}catch(error){$('autoPidResult').textContent=error.message;showToast(error.message,true)}}
-function readPidInputs(){const settings={kp:Number($('kpInput').value),ki:Number($('kiInput').value),kd:Number($('kdInput').value)};return Object.values(settings).every(value=>Number.isFinite(value)&&value>=0)?settings:null}
-function savePidSettings(settings){localStorage.setItem(PID_STORAGE_KEY,JSON.stringify({kp:Number(settings.kp),ki:Number(settings.ki),kd:Number(settings.kd)}))}
-function restorePidSettings(recipe){let settings=DEFAULT_PID,source='Standardwerte geladen.';try{const saved=JSON.parse(localStorage.getItem(PID_STORAGE_KEY)||'null'),legacy=JSON.parse(localStorage.getItem(LEGACY_PID_STORAGE_KEY)||'null'),candidate=saved||legacy;if(candidate&&[candidate.kp,candidate.ki,candidate.kd].every(value=>Number.isFinite(Number(value))&&Number(value)>=0)){settings={kp:Number(candidate.kp),ki:Number(candidate.ki),kd:Number(candidate.kd)};source='Im Browser gespeicherte PID-Werte geladen.';if(!saved)savePidSettings(settings)}}catch{}$('kpInput').value=fmt(settings.kp,3);$('kiInput').value=fmt(settings.ki,3);$('kdInput').value=fmt(settings.kd,3);engine.pid.configure({...settings,future:recipe.pid.future||40});$('autoPidResult').textContent=source}
-
-function render(snapshot){
-  const meta=snapshot.connected?stateMeta(snapshot.state):{title:'Nicht verbunden',subtitle:simulation?'Simulation starten oder Hardwaremodus wählen.':'CoffeeRoast-Controller über USB verbinden.',color:'#686d75'};$('stateTitle').textContent=meta.title;$('stateSubtitle').textContent=meta.subtitle;$('stateIcon').style.color=meta.color;
-  $('currentTemp').textContent=number(snapshot.temperature);$('targetTemp').textContent=snapshot.target>0?number(snapshot.target):'—';$('elapsedTime').textContent=formatTime(snapshot.elapsed);$('heaterPercent').textContent=String(Math.round(snapshot.heater/2.55));$('fanPercent').textContent=String(Math.round(snapshot.fan/2.55));
-  $('tempTrend').textContent=Number.isFinite(snapshot.ror)?`${signed(snapshot.ror)} °C/min RoR`:'RoR nach 30 Sekunden';$('targetDelta').textContent=Number.isFinite(snapshot.temperature)&&snapshot.target>0?`${signed(snapshot.target-snapshot.temperature)} °C Differenz`:'Profil inaktiv';$('remainingTime').textContent=roastStatusLine(snapshot);
-  $('outputHint').textContent=snapshot.state===RoastState.FAILSAFE?'Failsafe-Ausgänge':snapshot.state===RoastState.PREHEATING?(snapshot.fan>=40?'Lüftergeschwindigkeit bestätigt · Heizung aus':'Lüfter läuft an · Heizung aus'):snapshot.heater>0?'Heizung aktiv':'Heizung aus';$('autoDropBadge').textContent=snapshot.autoDropEnabled?(snapshot.autoDropMode==='time'?`bei ${formatTime(snapshot.autoDropTarget)}`:`bei ${Math.round(snapshot.autoDropTarget)} °C`):'deaktiviert';
-  const compatibility=snapshot.firmwareCompatibility||{level:'unknown',label:'Nicht geprüft',compatible:false,reason:''};$('connectionText').textContent=snapshot.connected?(snapshot.portName||'Verbunden'):'Controller verbinden';$('connectButton').classList.toggle('connected',snapshot.connected);$('firmwareFlashButton').disabled=snapshot.connected;$('firmwareHint').textContent=snapshot.connected?'Controller vor dem Flashen zuerst sicher trennen.':'Flashen überschreibt Programm und Einstellungen.';$('diagConnection').textContent=snapshot.connected?'Verbunden':'Getrennt';$('diagCompatibility').textContent=compatibility.label;$('diagCompatibility').title=compatibility.reason;$('diagCompatibility').dataset.level=compatibility.level;$('diagFirmwareVersion').textContent=snapshot.firmwareVersion?`${snapshot.firmwareVersion} · Protokoll ${snapshot.protocolVersion}`:(snapshot.connected?'Legacy ohne Kennung':'—');$('diagFirmware').textContent=snapshot.status||'—';$('diagErrors').textContent=String(snapshot.sensorErrors);$('diagLastResponse').textContent=lastLogResponse();$('safetyBadge').textContent=!compatibility.compatible&&snapshot.connected?'Firmware blockiert':snapshot.state===RoastState.FAILSAFE?'Failsafe':snapshot.heater>0?'Heizung aktiv':'Sicher';$('safetyBadge').classList.toggle('safe',compatibility.compatible&&snapshot.state!==RoastState.FAILSAFE&&snapshot.heater===0);
-  $('uploadRoastButton').disabled=snapshot.samples.length<2;$('autoPidButton').disabled=snapshot.samples.filter(sample=>sample.state===RoastState.RUNNING).length<30;$('sendDebugCommandButton').disabled=!snapshot.connected||simulation;const manualAllowed=snapshot.connected&&snapshot.firmwareCompatibility?.compatible!==false&&[RoastState.IDLE,RoastState.READY,RoastState.MANUAL].includes(snapshot.state);$('applyManualControlButton').disabled=!manualAllowed;$('stopManualControlButton').disabled=snapshot.state!==RoastState.MANUAL;if(snapshot.state===RoastState.MANUAL)$('manualControlStatus').textContent=`Manuell aktiv: Ziel ${Math.round(snapshot.target)} °C · Lüfter ${Math.round(snapshot.fan/2.55)} % · Heizung ${Math.round(snapshot.heater/2.55)} %`;updateActions(snapshot);updateStepper(snapshot.state);chart.setData(snapshot);
-}
-function updateActions(snapshot){const button=$('primaryActionButton'),cool=$('cooldownButton'),firmwareAllowed=snapshot.firmwareCompatibility?.compatible!==false;button.disabled=!snapshot.recipe||snapshot.state===RoastState.FAILSAFE||snapshot.state===RoastState.COOLING||snapshot.state===RoastState.MANUAL||(snapshot.connected&&!firmwareAllowed);cool.disabled=!snapshot.connected||![RoastState.PREHEATING,RoastState.READY,RoastState.RUNNING,RoastState.MANUAL].includes(snapshot.state);let icon='▶',text='Lüfter vorbereiten',sub='Ohne Heizung starten';if(!snapshot.connected){text='Controller verbinden';sub=simulation?'Simulation starten':'USB-Gerät auswählen'}else if(!firmwareAllowed){icon='!';text='Firmware nicht kompatibel';sub=snapshot.firmwareCompatibility?.reason||'Firmware aktualisieren'}else if(snapshot.state===RoastState.PREHEATING){icon='■';text='Lüftervorbereitung abbrechen';sub='Heizung bleibt aus'}else if(snapshot.state===RoastState.READY){text='Röstung starten';sub='Bohnen einfüllen und Profil starten'}else if(snapshot.state===RoastState.RUNNING){icon='■';text='Röstung beenden';sub='Sofort in Abkühlung wechseln'}else if(snapshot.state===RoastState.COOLING){text='Abkühlen läuft';sub='Neue Röstung erst unter 60 °C'}else if(snapshot.state===RoastState.FAILSAFE){icon='!';text='FAILSAFE';sub='Neu verbinden nach Fehlerbehebung'}$('primaryActionIcon').textContent=icon;$('primaryActionText').textContent=text;$('primaryActionSubtext').textContent=sub}
-function updateStepper(state){['stepConnect','stepPreheat','stepRoast','stepCool'].forEach(id=>$(id).classList.remove('active','done'));if(engine.connected)$('stepConnect').classList.add('done');if(state===RoastState.PREHEATING)$('stepPreheat').classList.add('active');if(state===RoastState.READY)$('stepPreheat').classList.add('done');if(state===RoastState.RUNNING){$('stepPreheat').classList.add('done');$('stepRoast').classList.add('active')}if(state===RoastState.COOLING){$('stepPreheat').classList.add('done');$('stepRoast').classList.add('done');$('stepCool').classList.add('active')}['phasePreheat','phaseRoast','phaseCool'].forEach(id=>$(id).classList.remove('active'));if(state===RoastState.PREHEATING||state===RoastState.READY)$('phasePreheat').classList.add('active');if(state===RoastState.RUNNING)$('phaseRoast').classList.add('active');if(state===RoastState.COOLING)$('phaseCool').classList.add('active')}
-
-function openUploadRoast(){if(engine.samples.length<2){showToast('Noch keine Röstkurve zum Hochladen.',true);return}const button=$('confirmUploadRoastButton');button.dataset.done='0';button.textContent='Kurve hochladen';button.disabled=true;$('uploadRoastConsent').checked=false;$('uploadRoastNote').value='';$('uploadRoastStatus').textContent=`${engine.samples.length} Messpunkte sind bereit. Nach dem Upload erhältst du eine Analyse-ID.`;$('uploadRoastDialog').showModal()}
-async function uploadRoast(){
-  const button=$('confirmUploadRoastButton');if(!$('uploadRoastConsent').checked||engine.samples.length<2)return;button.disabled=true;button.textContent='Wird hochgeladen …';
-  const snapshot=engine.snapshot(),payload={clientVersion:'CoffeeRoast V2',recipe:{name:snapshot.recipe?.name||'Unbekannt',fileName:snapshot.recipe?.fileName||''},note:$('uploadRoastNote').value,firmware:snapshot.firmwareVersion||'',protocol:String(snapshot.protocolVersion||''),hardware:snapshot.hardwareId||'',samples:snapshot.samples.map(s=>({time:s.time,temperature:s.temperature,target:s.target,ror:Number.isFinite(s.ror)?s.ror:null,heater:s.heater,fan:s.fan,phase:s.phase||'',state:s.state||''}))};
-  try{const response=await fetch('/api/roasts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||`HTTP ${response.status}`);button.dataset.done='1';button.textContent='Schließen';button.disabled=false;$('uploadRoastStatus').textContent=`Upload gespeichert. Analyse-ID: ${result.id} · Dauer ${formatTime(result.analysis?.durationSeconds||0)} · Maximum ${fmt(result.analysis?.maxTemperature,1)} °C`;showToast(`Röstkurve gespeichert: ${result.id}`)}catch(error){button.textContent='Erneut versuchen';button.disabled=false;$('uploadRoastStatus').textContent=`Upload fehlgeschlagen: ${error.message}`}
+  label.append(input);
+  wrapper.append(label);
+  if (setting.key === 'temperatureFactor') {
+    const preview = document.createElement('output');
+    preview.className = 'temperature-reference-preview';
+    preview.setAttribute('aria-live', 'polite');
+    const render = () => {
+      const factor = input.valueAsNumber;
+      preview.textContent = Number.isFinite(factor) && input.checkValidity()
+        ? `190 °C → ${(20 + factor * (190 - 20)).toFixed(2)} °C · Faktor ${factor.toFixed(3)}`
+        : 'Gültigen Faktor eingeben (1,000–1,500).';
+    };
+    input.addEventListener('input', render);
+    render(); wrapper.append(preview);
+  }
+  if (setting.unit) {
+    const help = document.createElement('small');
+    help.textContent = `Einheit: ${setting.unit}`;
+    wrapper.append(help);
+  }
+  return wrapper;
 }
 
-function exportCsv(){if(!engine.samples.length){showToast('Noch keine Messdaten zum Exportieren.',true);return}const rows=['Zeit_s;Zeit;Temperatur_C;Ziel_C;RoR_C_min;Heizung_PWM;Heizung_Prozent;Luefter_PWM;Luefter_Prozent;Phase;Status'];engine.samples.forEach(s=>rows.push([s.time.toFixed(1),formatTime(s.time),fmt(s.temperature,2),fmt(s.target,2),fmt(s.ror,2),Math.round(s.heater),Math.round(s.heater/2.55),Math.round(s.fan),Math.round(s.fan/2.55),s.phase||'',s.state].join(';')));const blob=new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=`CoffeeRoast_${new Date().toISOString().replace(/[:.]/g,'-')}.csv`;link.click();URL.revokeObjectURL(link.href);showToast('CSV exportiert.')}
-function addLog(line){logLines.unshift(line);if(logLines.length>100)logLines.length=100;$('serialLog').textContent=logLines.join('\n')}
-function lastLogResponse(){return logLines.find(line=>line.includes('←'))?.split('←')[1]?.trim()||'—'}
-function roastStatusLine(s){if(s.state!==RoastState.RUNNING)return s.state===RoastState.MANUAL?`Manuelle PID-Regelung · ${Math.round(s.target)} °C`:s.state===RoastState.PREHEATING?'Lüftergeschwindigkeit wird eingestellt':s.state===RoastState.READY?'Bereit zum Start':'Noch nicht gestartet';const stop=s.autoDropEnabled&&s.autoDropMode==='time'?Math.min(s.autoDropTarget,s.recipe?.duration??s.autoDropTarget):s.recipe?.duration,parts=[phaseLabel(s.phase)];if(Number.isFinite(stop))parts.push(`${formatTime(Math.max(0,stop-s.elapsed))} verbleibend`);if(s.firstCrackSecond>=0){const since=Math.max(0,s.elapsed-s.firstCrackSecond),dtr=s.elapsed>0?since/s.elapsed*100:0;parts.push(`FC+${formatTime(since)} · DTR ${fmt(dtr,1)}%`)}return parts.join(' · ')}
-function phaseLabel(phase){return({charging:'🫘 Charging',drying:'💧 Drying',maillard:'🟤 Maillard','first-crack':'💥 First Crack',development:'☕ Development','second-crack':'⚠️ Second Crack',preparation:'Lüftervorbereitung',ready:'Bereit',manual:'Manuell',cooling:'❄️ Cooling'})[phase]||'Röstung'}
-function stateMeta(state){return({idle:{title:'Bereit',subtitle:'Rezept wählen und sicher starten.',color:'#66d19e'},preheating:{title:'Lüftervorbereitung',subtitle:'Lüftergeschwindigkeit wird bestätigt; die Heizung bleibt vollständig aus.',color:'#e8c55b'},ready:{title:'Bereit zum Rösten',subtitle:'Bohnen einfüllen und Röstprofil starten.',color:'#66d19e'},running:{title:'Röstung läuft',subtitle:'Temperaturprofil wird automatisch geregelt.',color:'#e8793e'},manual:{title:'Manuelle Regelung',subtitle:'Temperatur und Lüfter werden manuell vorgegeben; die PID regelt die Heizung.',color:'#e8c55b'},cooling:{title:'Abkühlen',subtitle:'Heizung aus, Lüfter führt Wärme ab.',color:'#73a8ff'},failsafe:{title:'FAILSAFE',subtitle:'Heizung aus. Ursache vor Neustart beheben.',color:'#ff635f'}})[state]}
-function showToast(message,error=false){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4200)}
-function fail(error){console.error(error);showToast(error?.message||String(error),true)}function number(v){return Number.isFinite(v)?String(Math.round(v)):'—'}function fmt(v,d=1){return Number.isFinite(Number(v))?Number(v).toFixed(d).replace(/\.?0+$/,''):'—'}function signed(v){return`${v>=0?'+':''}${fmt(v,1)}`}function clamp(v,a,b){return Math.max(a,Math.min(b,v))}function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-boot();
+function collectValues() {
+  if (!schema) throw new Error('Kein Konfigurationsschema geladen.');
+  const result = {};
+  for (const group of schema.groups || []) {
+    for (const setting of group.settings || []) {
+      if (sharedFanSettingKeys.has(setting.key)) continue;
+      const input = $(`config-${setting.key}`);
+      if (!input || !input.checkValidity()) throw new Error(`${setting.label}: Wert außerhalb des zulässigen Bereichs.`);
+      const value = setting.type === 'number' ? input.valueAsNumber : input.value;
+      if (setting.type === 'number' && !Number.isFinite(value)) throw new Error(`${setting.label}: Zahl fehlt.`);
+      result[setting.key] = value;
+    }
+  }
+  if (result.minimumFanPercent > result.startFanPercent) throw new Error('Der Mindestwert darf nicht über Startwert/Obergrenze liegen.');
+  if (result.fallbackFanPercent > result.startFanPercent) throw new Error('Der Fallback-Wert darf nicht über Startwert/Obergrenze liegen.');
+  if (result.pidIntegralMin >= result.pidIntegralMax) throw new Error('Die untere Integralgrenze muss kleiner als die obere sein.');
+  return result;
+}
+
+async function saveConfiguration(event) {
+  event.preventDefault();
+  const button = $('saveButton');
+  button.disabled = true;
+  try {
+    const next = collectValues();
+    setMessage($('configStatus'), 'Konfiguration wird sicher gespeichert …');
+    const response = await writeMachineConfiguration(requestJson, next);
+    if (!response.ok) throw new Error(response.code || 'Speichern abgelehnt');
+    await reloadConfiguration();
+    toast('Einstellungen gespeichert.');
+  } catch (error) {
+    setMessage($('configStatus'), `Speichern fehlgeschlagen: ${error.message}`, 'error');
+    toast(error.message, true);
+  } finally { button.disabled = false; }
+}
+
+async function probeEsc() {
+  const button = $('probeEscButton');
+  button.disabled = true;
+  setMessage($('escResult'), 'ESC-Schnittstelle wird geprüft …');
+  try {
+    const result = await requestJson('esc probe', 'esc.identity', 3000);
+    if (result.supported) {
+      setMessage($('escResult'), `ESC erkannt. Fähigkeiten: ${(result.capabilities || []).join(', ') || 'keine Angaben'}.`, 'success');
+    } else if (result.reason === 'RC_SERVO_PWM_ONLY') {
+      setMessage($('escResult'), 'RC-Servo-PWM erkannt. Der ESC hat keine lesbare Datenschnittstelle; Ansteuerungsart und Grenzwerte werden oben unter „Lüfter & ESC“ eingestellt.', 'success');
+    } else {
+      setMessage($('escResult'), `ESC-Konfiguration nicht verfügbar: ${result.reason || 'unbekannter Grund'}.`, 'error');
+    }
+  } catch (error) { setMessage($('escResult'), `ESC-Prüfung fehlgeschlagen: ${error.message}`, 'error'); }
+  finally { button.disabled = false; }
+}
+
+function exportConfiguration() {
+  try {
+    const payload = {format: 'coffeeroast-machine-config', schemaVersion: schema.schemaVersion, exportedAt: new Date().toISOString(), values: collectValues()};
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `coffeeroast-config-schema${schema.schemaVersion}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 0);
+  } catch (error) { toast(error.message, true); }
+}
+
+async function importConfiguration(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const payload = JSON.parse(await file.text());
+    if (payload.format !== 'coffeeroast-machine-config' || payload.schemaVersion !== schema.schemaVersion || !payload.values) throw new Error('Datei passt nicht zum geladenen Konfigurationsschema.');
+    for (const group of schema.groups || []) for (const setting of group.settings || []) {
+      if (!(setting.key in payload.values)) throw new Error(`Wert ${setting.key} fehlt.`);
+      $(`config-${setting.key}`).value = payload.values[setting.key];
+    }
+    collectValues();
+    setMessage($('configStatus'), 'Import geladen. Erst „Im Controller speichern“ schreibt die Werte.', 'success');
+    toast('Konfiguration in das Formular geladen.');
+  } catch (error) { toast(`Import fehlgeschlagen: ${error.message}`, true); }
+}
+
+function parseJson(line) {
+  try { return JSON.parse(line); } catch { return null; }
+}
+
+async function loadWifiStatus() {
+  const line = await transport.request('wifi.status', candidate => {
+    const payload = parseJson(candidate);
+    return typeof payload?.wifiState === 'string' && 'wifiConfigured' in payload;
+  }, 4000);
+  const status = JSON.parse(line);
+  const labels = {connected: 'Verbunden', testing: 'Verbindung wird geprüft …', disconnected: 'Gespeichert, nicht verbunden', unconfigured: 'Nicht konfiguriert'};
+  $('wifiState').textContent = labels[status.wifiState] || status.wifiState;
+  const detail = status.wifiConfigured
+    ? `${status.wifiSsid || 'WLAN gespeichert'}${status.wifiIp ? ` · ${status.wifiIp}` : ''}`
+    : 'Noch kein WLAN gespeichert.';
+  setMessage($('wifiStatus'), detail, status.wifiState === 'connected' ? 'success' : '');
+  renderWifiReachability(status);
+  return status;
+}
+
+function renderWifiReachability(status) {
+  const host = $('wifiReachability');
+  const link = $('wifiAddressLink');
+  const url = status?.wifiState === 'connected' ? wifiHttpUrl(status.wifiIp) : null;
+  host.hidden = !url;
+  if (!url) {
+    link.removeAttribute('href');
+    link.textContent = '';
+    return;
+  }
+  link.href = url;
+  link.textContent = url;
+}
+
+function renderWifiNetworks(networks) {
+  const select = $('wifiNetworkSelect');
+  select.replaceChildren(new Option('Manuell eingeben', ''));
+  networks.forEach((network, index) => {
+    select.append(new Option(`${network.ssid} · ${network.rssiDbm} dBm · ${network.encrypted ? 'geschützt' : 'offen'}`, String(index)));
+  });
+  select.value = '';
+}
+
+function selectWifiNetwork() {
+  const index = $('wifiNetworkSelect').value;
+  const network = index === '' ? null : wifiNetworks[Number(index)];
+  if (network) $('wifiSsid').value = network.ssid;
+  $('wifiPassphrase').required = Boolean(network?.encrypted);
+  $('wifiSecurity').textContent = network
+    ? (network.encrypted ? 'Geschütztes Netzwerk: Passwort erforderlich.' : 'Offenes Netzwerk: Passwort leer lassen.')
+    : 'Für versteckte oder offene Netze kann das Passwort leer bleiben.';
+}
+
+async function scanWifi() {
+  const button = $('wifiScanButton');
+  button.disabled = true;
+  setMessage($('wifiStatus'), 'WLAN-Umgebung wird durchsucht …');
+  try {
+    const line = await transport.request('wifi.scan', candidate => {
+      const payload = parseJson(candidate);
+      return payload?.code === 'WIFI_SCAN_RESULTS' || payload?.ok === false;
+    }, 25000);
+    const result = JSON.parse(line);
+    if (!result.ok) throw new Error(result.code || 'WLAN-Suche abgelehnt');
+    const unique = new Map();
+    for (const network of result.networks || []) {
+      if (typeof network.ssid !== 'string' || !network.ssid || !Number.isFinite(network.rssiDbm)) continue;
+      const previous = unique.get(network.ssid);
+      if (!previous || network.rssiDbm > previous.rssiDbm) unique.set(network.ssid, {ssid: network.ssid, rssiDbm: network.rssiDbm, encrypted: Boolean(network.encrypted)});
+    }
+    wifiNetworks = [...unique.values()].sort((a, b) => b.rssiDbm - a.rssiDbm);
+    renderWifiNetworks(wifiNetworks);
+    setMessage($('wifiStatus'), `${wifiNetworks.length} WLAN${wifiNetworks.length === 1 ? '' : 's'} gefunden.`, 'success');
+    reportDiagnostic('wifi.scan.success', {state: 'complete'});
+  } catch (error) {
+    reportDiagnostic('wifi.scan.error', {errorName: error?.name || 'Error', errorMessage: error?.message || String(error)});
+    setMessage($('wifiStatus'), `WLAN-Suche fehlgeschlagen: ${error.message}`, 'error');
+  } finally { button.disabled = !transport?.connected; }
+}
+
+function quoteWifiField(value) {
+  if (/[\u0000-\u001f\u007f]/.test(value)) throw new Error('WLAN-Name oder Passwort enthält unzulässige Steuerzeichen.');
+  return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+}
+
+async function saveWifi(event) {
+  event.preventDefault();
+  const button = $('wifiSaveButton');
+  const ssid = $('wifiSsid').value.trim();
+  let passphrase = $('wifiPassphrase').value;
+  try {
+    const ssidBytes = new TextEncoder().encode(ssid).length;
+    const passwordBytes = new TextEncoder().encode(passphrase).length;
+    if (!ssid || ssidBytes > 32) throw new Error('Der WLAN-Name muss 1 bis 32 Byte lang sein.');
+    if ($('wifiPassphrase').required && !passphrase) throw new Error('Für dieses geschützte WLAN ist ein Passwort erforderlich.');
+    if (passphrase && !((passwordBytes >= 8 && passwordBytes <= 63) || (passwordBytes === 64 && /^[0-9a-f]+$/i.test(passphrase)))) {
+      throw new Error('Das WLAN-Passwort muss 8–63 Byte oder ein 64-stelliger Hex-PSK sein.');
+    }
+    button.disabled = true;
+    let command = `wifi.set ${quoteWifiField(ssid)} ${quoteWifiField(passphrase)}`;
+    $('wifiPassphrase').value = '';
+    passphrase = '';
+    setMessage($('wifiStatus'), 'WLAN wird geprüft. Gespeichert wird erst nach erfolgreicher Verbindung …');
+    const line = await transport.request(command, candidate => {
+      const payload = parseJson(candidate);
+      return payload?.event === 'wifi.persistence' || payload?.ok === false;
+    }, 45000);
+    command = '';
+    const result = JSON.parse(line);
+    if (!result.ok || result.code !== 'WIFI_CONNECTED') throw new Error(result.code || 'WLAN-Verbindung fehlgeschlagen');
+    await loadWifiStatus();
+    toast('WLAN erfolgreich geprüft und gespeichert.');
+    reportDiagnostic('wifi.save.success', {state: 'connected'});
+  } catch (error) {
+    $('wifiPassphrase').value = '';
+    setMessage($('wifiStatus'), `WLAN konnte nicht gespeichert werden: ${error.message}`, 'error');
+    toast(error.message, true);
+    reportDiagnostic('wifi.save.error', {errorName: error?.name || 'Error', errorMessage: error?.message || String(error)});
+  } finally {
+    passphrase = '';
+    button.disabled = !transport?.connected;
+  }
+}
+
+function toggleTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('coffeeRoast.configTheme', theme);
+  $('themeButton').textContent = theme === 'light' ? 'Dunkel' : 'Hell';
+}
+
+function bind() {
+  reportDiagnostic('portal.loaded');
+  $('browserHint').hidden = ConfigSerialTransport.isSupported();
+  $('themeButton').textContent = document.documentElement.dataset.theme === 'light' ? 'Dunkel' : 'Hell';
+  $('themeButton').addEventListener('click', toggleTheme);
+  $('connectButton').addEventListener('click', () => connect());
+  $('configForm').addEventListener('submit', saveConfiguration);
+  $('reloadButton').addEventListener('click', () => reloadConfiguration().catch(error => toast(error.message, true)));
+  $('probeEscButton').addEventListener('click', probeEsc);
+  $('wifiScanButton').addEventListener('click', scanWifi);
+  $('wifiNetworkSelect').addEventListener('change', selectWifiNetwork);
+  $('wifiForm').addEventListener('submit', saveWifi);
+  $('exportButton').addEventListener('click', exportConfiguration);
+  $('importButton').addEventListener('click', () => $('importInput').click());
+  $('importInput').addEventListener('change', importConfiguration);
+  $('firmwareFlashButton').addEventListener('click', () => {
+    reportDiagnostic('flash.clicked');
+    setMessage($('firmwareStatus'), 'Firmwareinstallation geöffnet. Den Anweisungen des Flashers folgen.');
+  });
+  $('firmwareInstaller').addEventListener('installer-status', event => {
+    setMessage($('firmwareStatus'), event.detail.message, event.detail.level || 'info');
+  });
+  $('firmwareInstaller').addEventListener('installer-ready', event => {
+    reportDiagnostic('postflash.handoff.ready', {connected: true});
+    setMessage($('firmwareStatus'), 'Firmware installiert. Controller wird direkt für die Konfiguration verbunden …', 'success');
+    connect(event.detail.port).then(async connected => {
+      if (connected) {
+        try {
+          await restorePostFlashConfiguration(event.detail.configBackup);
+          setMessage($('firmwareStatus'), 'Firmware installiert und Konfiguration geprüft/wiederhergestellt.', 'success');
+        } catch (error) {
+          setMessage($('firmwareStatus'), `Firmware installiert, Konfiguration konnte nicht wiederhergestellt werden: ${error.message}`, 'error');
+        }
+        document.querySelector('.config-module')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+      } else {
+        setMessage($('firmwareStatus'), 'Firmware installiert, aber der Controller antwortet nach dem Neustart nicht.', 'error');
+      }
+    });
+  });
+  navigator.serial?.addEventListener('disconnect', event => {
+    if (transport?.port === event.target) disconnect().then(() => toast('USB-Verbindung getrennt.', true));
+  });
+  loadFirmwareManifest();
+}
+
+bind();
+
+let roasterNavigationPending = false;
+document.querySelectorAll('a[href^="roaster.html"]').forEach(link => link.addEventListener('click', async event => {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const view = new URL(link.href).searchParams.get('view');
+  if (roasterNavigationPending || $('connectButton').disabled) return;
+  roasterNavigationPending = true;
+  try {
+    if (transport?.connected) {
+      await transport.operationQueue;
+      await openRoasterView(() => { const owned = transport; transport = null; return owned; }, {view});
+      return;
+    }
+    await releaseForRoaster({transport, disconnect, storage: sessionStorage});
+    location.assign(view === 'system' ? 'roaster.html?view=system' : 'roaster.html');
+  } catch (error) {
+    toast('Seitenwechsel nicht möglich: ' + error.message, true);
+    roasterNavigationPending = false;
+  }
+}));

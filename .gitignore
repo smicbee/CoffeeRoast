@@ -17,6 +17,7 @@ Thumbs.db
 *.log
 *.tmp
 **/__pycache__/
+**/node_modules/
 *.kicad_prl
 *.kicad_pcb.before_*
 

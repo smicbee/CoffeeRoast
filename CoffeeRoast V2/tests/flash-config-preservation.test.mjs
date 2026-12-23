@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+if (!globalThis.navigator) Object.defineProperty(globalThis, 'navigator', {value: {}, configurable: true});
+if (!globalThis.HTMLElement) globalThis.HTMLElement = class {};
+if (!globalThis.customElements) globalThis.customElements = {define() {}};
+if (!globalThis.document) globalThis.document = {baseURI: 'https://example.test/'};
+const encoder = new TextEncoder(); let controller; const commands = [];
+const readable = new ReadableStream({start(value) { controller = value; }});
+const writable = new WritableStream({write(chunk) { const command = new TextDecoder().decode(chunk).trim(); commands.push(command); const replies = {'get status': '{"state":"READY","fault":"NONE","heaterOn":false,"heaterDemandPercent":0,"fanAppliedPercent":0}', hello: '{"product":"CoffeeRoast","protocol":5}', 'config schema': '{"kind":"config.schema","schemaVersion":1,"groups":[{"settings":[{"key":"startFanPercent","exportable":true}]}]}', 'config read': '{"kind":"config.values","schemaVersion":1,"revision":7,"values":{"startFanPercent":30}}'}; if (replies[command]) controller.enqueue(encoder.encode(`${replies[command]}\n`)); }});
+const port = {readable, writable, open: async () => {}, close: async () => {}, setSignals: async () => {}, getInfo: () => ({usbVendorId: 0x303a, usbProductId: 0x1001})};
+navigator.serial = {getPorts: async () => [port], requestPort: async () => port};
+const {backupRecoverableConfig, manifestDestroysPersistence, validatePreservationManifest, mergePreservedPartitions, parsePartitionTable} = await import('../src/firmware-installer.js');
+const currentManifest = JSON.parse(await readFile(new URL('../firmware/manifest-current.json', import.meta.url), 'utf8'));
+assert.equal(manifestDestroysPersistence(currentManifest), true); assert.equal(manifestDestroysPersistence({new_install_prompt_erase: true}), true); assert.equal(manifestDestroysPersistence({builds: [{parts: [{offset: 0}]}]}), true); assert.equal(manifestDestroysPersistence({builds: [{parts: [{offset: 65536}]}]}), false);
+assert.deepEqual(await backupRecoverableConfig(port), {format: 'coffeeroast-recoverable-config', schemaVersion: 1, revision: 7, values: {startFanPercent: 30}}); assert.deepEqual(commands, ['hello', 'get status', 'config schema', 'config read']);
+const layout = {hardware: 'ESP32-S3', flashBytes: 8 * 1024 * 1024, oldLayout: [{name: 'nvs', type: 1, subtype: 2, offset: 0x9000, size: 0x5000, flags: 0, preserve: true}, {name: 'spiffs', type: 1, subtype: 0x82, offset: 0x670000, size: 0x180000, flags: 0, preserve: true}, {name: 'otadata', type: 1, subtype: 0, offset: 0xe000, size: 0x2000, flags: 0, preserve: false}], newLayout: []}; layout.newLayout = structuredClone(layout.oldLayout);
+function table() { const out = new Uint8Array(0x10000); out.fill(0xff); for (const [i, p] of layout.oldLayout.entries()) { const at = 0x8000 + i * 32; out[at] = 0xaa; out[at + 1] = 0x50; out[at + 2] = p.type; out[at + 3] = p.subtype; new DataView(out.buffer).setUint32(at + 4, p.offset, true); new DataView(out.buffer).setUint32(at + 8, p.size, true); out.set(encoder.encode(p.name), at + 12); new DataView(out.buffer).setUint32(at + 28, p.flags, true); } return out; }
+const raw = new Uint8Array(8 * 1024 * 1024); raw.fill(0xaa); raw.set(table(), 0); const imageTable = table();
+validatePreservationManifest({preservation: layout}); assert.equal(parsePartitionTable(raw).length, 3);
+const merged = mergePreservedPartitions(raw, [{address: 0, data: imageTable}, {address: 0x10000, data: Uint8Array.of(1, 2, 3)}], layout); assert.deepEqual([...merged.slice(0x9000, 0x9003)], [0xff, 0xff, 0xff]); assert.deepEqual([...merged.slice(0x10000, 0x10003)], [1, 2, 3]);
+const changed = structuredClone(layout); changed.newLayout[1].size += 0x1000; assert.throws(() => validatePreservationManifest({preservation: changed}), /Partitionslayout/); assert.throws(() => mergePreservedPartitions(raw, [{address: 0x8000, data: Uint8Array.of(0x00)}], layout), /tatsächlichen|ungültige|Ungültige/); assert.throws(() => mergePreservedPartitions(new Uint8Array(4), [], layout), /exakt 8MiB/);
+console.log('PASS: destructive manifests, schema backup, actual partition-table guard, and raw partition merge');

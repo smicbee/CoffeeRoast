@@ -22,7 +22,9 @@ Moderne, browserbasierte Neuimplementierung der bisherigen `iRoastControl`-Anwen
 - rund geglättete monotone PCHIP-Kurve zwischen allen Rezeptstützpunkten, mit stetigen Tangenten und ohne Überschwinger in monotonen Abschnitten
 - eingebaute Simulation ohne Hardware
 - responsiver Canvas-Live-Plot und CSV-Export
+- instrumentenorientierte Desktop-/Mobile-Oberfläche mit dominantem Plot, separaten Temperatur-/RoR-Achsen, eigenen Heizung-/Lüfterspuren, Pointer-/Tastatur-Tooltip und 48-px-Klasse für mobile Aktionen
 - keine serverseitige Gerätefreigabe: der Browser spricht lokal mit dem vom Benutzer ausgewählten USB-Gerät
+- isolierter `NetworkDeviceSession`-Vertrag für autonome Standalone-Geräte (API v1 / Protokoll 4+): Gerätezustand und Telemetrie sind die einzige Zustandsquelle; die Session besitzt bewusst keine PID-, Heater- oder Fan-Ausgabemethoden
 
 ## Browser
 
@@ -44,9 +46,9 @@ Die Website bindet ESP Web Tools ein. In Chrome oder Edge über HTTPS:
 
 1. Eine laufende Röstung beenden und den Röster abkühlen lassen.
 2. Den normalen Controller in der Website trennen.
-3. Im Bereich **Firmware** die empfohlene RevA.2-Version 1.3.2 auswählen.
+3. Im Bereich **Firmware** die empfohlene RevA.2-Version `2.0.0-core150` auswählen.
 4. Ausschließlich die angeschlossene **CoffeeRoast-RevA.2-Platine mit ESP32-S3-WROOM-1-N8R8** auswählen.
-5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `get status`-Abruf. Firmwareversion `1.3.2`, Protokoll `3` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
+5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `status`-Abruf. Firmwareversion `2.0.0-core150`, Protokoll `5` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
 
 Das Manifest liegt unter `firmware/manifest-current.json`. Das 8-MB-Merged-Image wurde mit folgenden Zielparametern gebaut:
 
@@ -74,7 +76,22 @@ Details: [`docs/firmware-web-protocol-parity.md`](docs/firmware-web-protocol-par
 node "CoffeeRoast V2/tests/protocol-parity.test.mjs"
 node "CoffeeRoast V2/tests/engine-flow.test.mjs"
 node "CoffeeRoast V2/tests/firmware-simulator.test.mjs"
+node "CoffeeRoast V2/tests/device-session.test.mjs"
+node "CoffeeRoast V2/tests/standalone-session.test.mjs"
 ```
+
+## Standalone-Gerätesession
+
+`src/device-session.js` bildet Pairing, gebundene Bearer-Authentifizierung, Control-Lease,
+idempotente Control-Request-IDs, begrenzte Telemetrie-Nachlieferung und Rezeptlisten ab.
+Das Trennen einer Netzwerksession sendet absichtlich **keinen** Stop- oder Ausgangsbefehl:
+Eine autonome Röstung bleibt Eigentum des ESP32.
+
+Die bestehende WebSerial-Oberfläche verwendet bis zur vollständigen UI-Umschaltung weiterhin
+den Legacy-`RoastEngine`. Der neue Netzwerkpfad darf nicht durch dessen browserseitigen PID laufen.
+Für eine öffentlich gehostete Website ist zusätzlich ein festgelegtes Browser-Trust-Modell nötig
+(Same-Origin-Gerätehosting oder eng begrenztes CORS/PNA-Konzept); dieses Sicherheitsgate wird nicht
+durch eine pauschale `Access-Control-Allow-Origin: *`-Freigabe umgangen.
 
 ## Sicherheit
 

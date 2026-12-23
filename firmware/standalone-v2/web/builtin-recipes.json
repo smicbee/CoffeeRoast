@@ -1,0 +1,1082 @@
+[
+  {
+    "id": "0-1200m-rest",
+    "name": "0-1200m Rest",
+    "designer": "Kaffelogic Ltd",
+    "description": "The “Rest” profiles have been developed for maximum flavour results in roasted coffee. They are perfect for those occasions where you are still working your way through a Kaffelogic roasted origin or blend and you know you will have no coffee after 3 to 5 days time. These profiles have been designed for the coffee roasted on the Kaffelogic to be rested in airtight containers and allowed to de-gas over 3 to 5 days before the beans are ground, brewed and extracted. Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.2 Recommended End (Great for Pour Overs + Plungers and bright espresso) Dark roast profile = 5.0 Recommended End (Great for",
+    "durationMs": 648647,
+    "endTempC": 216.2,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        58968,
+        69.5
+      ],
+      [
+        117936,
+        95.2
+      ],
+      [
+        176904,
+        119.8
+      ],
+      [
+        235872,
+        138.8
+      ],
+      [
+        294840,
+        155.2
+      ],
+      [
+        353807,
+        170.3
+      ],
+      [
+        412775,
+        184.8
+      ],
+      [
+        471743,
+        195.0
+      ],
+      [
+        530711,
+        202.2
+      ],
+      [
+        589679,
+        209.3
+      ],
+      [
+        648647,
+        216.2
+      ]
+    ],
+    "source": "0-1200m Rest v1.0.kpro"
+  },
+  {
+    "id": "0-1200m-rtd",
+    "name": "0-1200m RTD",
+    "designer": "Kaffelogic Ltd",
+    "description": "RTD (Ready to Drink) profiles have been developed for those situations where you have just purchased a new green bean, want to make coffee at an occasion, or have run out of roasted beans . These profiles have been designed for the coffee roasted on the Kaffelogic to be ground, brewed or extracted directly after roasting occurs. Flavour should, on averge, carry for the next 2 to 3 days. Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.2 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.6 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 684300,
+    "endTempC": 226.8,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        62209,
+        84.5
+      ],
+      [
+        124418,
+        113.8
+      ],
+      [
+        186627,
+        140.1
+      ],
+      [
+        248836,
+        164.1
+      ],
+      [
+        311045,
+        187.2
+      ],
+      [
+        373255,
+        199.2
+      ],
+      [
+        435464,
+        208.2
+      ],
+      [
+        497673,
+        214.6
+      ],
+      [
+        559882,
+        218.3
+      ],
+      [
+        622091,
+        221.8
+      ],
+      [
+        684300,
+        226.8
+      ]
+    ],
+    "source": "0-1200m RTD v1.0.kpro"
+  },
+  {
+    "id": "1200-1500m-rest",
+    "name": "1200-1500m Rest",
+    "designer": "Kaffelogic Ltd",
+    "description": "The “Rest” profiles have been developed for maximum flavour results in roasted coffee. They are perfect for those occasions where you are still working your way through a Kaffelogic roasted origin or blend and you know you will have no coffee after 3 to 5 days time . These profiles have been designed for the coffee roasted on the Kaffelogic to be rested in airtight containers and allowed to de-gas over 3 to 5 days before the beans are ground, brewed and extracted. Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile. = 2.2 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile. = 4.6 Recommended End",
+    "durationMs": 477536,
+    "endTempC": 213.5,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        43412,
+        98.7
+      ],
+      [
+        86825,
+        118.0
+      ],
+      [
+        130237,
+        133.8
+      ],
+      [
+        173649,
+        150.8
+      ],
+      [
+        217062,
+        166.1
+      ],
+      [
+        260474,
+        178.1
+      ],
+      [
+        303887,
+        189.2
+      ],
+      [
+        347299,
+        197.3
+      ],
+      [
+        390711,
+        203.1
+      ],
+      [
+        434124,
+        208.6
+      ],
+      [
+        477536,
+        213.5
+      ]
+    ],
+    "source": "1200-1500 m Rest v1.0.kpro"
+  },
+  {
+    "id": "1200-1500m-rtd",
+    "name": "1200-1500m RTD",
+    "designer": "Kaffelogic Ltd",
+    "description": "RTD (Ready to Drink) profiles have been developed for those situations where you have just purchased a new green bean, want to make coffee at an occasion, or have run out of roasted beans. These profiles have been designed for the coffee roasted on the Kaffelogic to be ground, brewed or extracted directly after roasting occurs. Flavour should, on averge, carry for the next 2 to 3 days . Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.2 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.6 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 684300,
+    "endTempC": 226.8,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        62209,
+        97.2
+      ],
+      [
+        124418,
+        119.6
+      ],
+      [
+        186627,
+        141.5
+      ],
+      [
+        248836,
+        163.7
+      ],
+      [
+        311045,
+        185.8
+      ],
+      [
+        373255,
+        198.0
+      ],
+      [
+        435464,
+        207.0
+      ],
+      [
+        497673,
+        213.6
+      ],
+      [
+        559882,
+        217.8
+      ],
+      [
+        622091,
+        221.6
+      ],
+      [
+        684300,
+        226.8
+      ]
+    ],
+    "source": "1200-1500m RTD v1.0.kpro"
+  },
+  {
+    "id": "1500-2000m-rest",
+    "name": "1500-2000m Rest",
+    "designer": "Kaffelogic Ltd",
+    "description": "The “Rest” profiles have been developed for maximum flavour results in roasted coffee. They are perfect for those occasions where you are still working your way through a Kaffelogic roasted origin or blend and you know you will have no coffee after 3 to 5 days time. These profiles have been designed for the coffee roasted on the Kaffelogic to be rested in airtight containers and allowed to de-gas over 3 to 5 days before the beans are ground, brewed and extracted. Default roast for a Medium roast profile = 3.2 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.5 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.3 Recommended End",
+    "durationMs": 558075,
+    "endTempC": 222.5,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        50734,
+        102.5
+      ],
+      [
+        101468,
+        134.7
+      ],
+      [
+        152202,
+        159.3
+      ],
+      [
+        202936,
+        176.5
+      ],
+      [
+        253670,
+        187.0
+      ],
+      [
+        304405,
+        196.5
+      ],
+      [
+        355139,
+        206.3
+      ],
+      [
+        405873,
+        211.5
+      ],
+      [
+        456607,
+        215.4
+      ],
+      [
+        507341,
+        219.4
+      ],
+      [
+        558075,
+        222.5
+      ]
+    ],
+    "source": "1500-2000m Rest v1.0.kpro"
+  },
+  {
+    "id": "1500-2000m-rtd",
+    "name": "1500-2000m RTD",
+    "designer": "Kaffelogic Ltd",
+    "description": "RTD (Ready to Drink) profiles have been developed for those situations where you have just purchased a new green bean, want to make coffee at an occasion, or have run out of roasted beans. These profiles have been designed for the coffee roasted on the Kaffelogic to be ground, brewed or extracted directly after roasting occurs. Flavour should, on averge, carry for the next 2 to 3 days . Default roast for a Medium roast profile = 3.1 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.4 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.3 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 603757,
+    "endTempC": 218.3,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        54887,
+        106.1
+      ],
+      [
+        109774,
+        129.4
+      ],
+      [
+        164661,
+        147.3
+      ],
+      [
+        219548,
+        165.1
+      ],
+      [
+        274435,
+        181.5
+      ],
+      [
+        329322,
+        194.2
+      ],
+      [
+        384209,
+        201.0
+      ],
+      [
+        439096,
+        205.9
+      ],
+      [
+        493983,
+        210.4
+      ],
+      [
+        548870,
+        214.6
+      ],
+      [
+        603757,
+        218.3
+      ]
+    ],
+    "source": "1500-2000m RTD v1.0.kpro"
+  },
+  {
+    "id": "2000-2700m-rest",
+    "name": "2000-2700m Rest",
+    "designer": "Kaffelogic Ltd",
+    "description": "The “Rest” profiles have been developed for maximum flavour results in roasted coffee. They are perfect for those occasions where you are still working your way through a Kaffelogic roasted origin or blend and you know you will have no coffee after 3 to 5 days time. These profiles have been designed for the coffee roasted on the Kaffelogic to be rested in airtight containers and allowed to de-gas over 3 to 5 days before the beans are ground, brewed and extracted. Default Roast for a medium roast = 3.2 Recommended End (Bright Espresso , Full and Rich Aeropress and Plunger) MediumLight roast profile = 2.0 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.6 Recommended End (Great for Espresso with Rich",
+    "durationMs": 558075,
+    "endTempC": 222.5,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        50734,
+        121.8
+      ],
+      [
+        101468,
+        139.0
+      ],
+      [
+        152202,
+        154.2
+      ],
+      [
+        202936,
+        167.7
+      ],
+      [
+        253670,
+        180.3
+      ],
+      [
+        304405,
+        192.7
+      ],
+      [
+        355139,
+        205.3
+      ],
+      [
+        405873,
+        211.9
+      ],
+      [
+        456607,
+        215.9
+      ],
+      [
+        507341,
+        219.5
+      ],
+      [
+        558075,
+        222.5
+      ]
+    ],
+    "source": "2000-2700m Rest v1.0.kpro"
+  },
+  {
+    "id": "2000-2700m-rtd",
+    "name": "2000-2700m RTD",
+    "designer": "Kaffelogic.Ltd",
+    "description": "RTD (Ready to Drink) profiles have been developed for those situations where you have just purchased a new green bean, want to make coffee at an occasion, or have run out of roasted beans. These profiles have been designed for the coffee roasted on the Kaffelogic to be ground, brewed or extracted directly after roasting occurs. Flavour should, on averge, carry for the next 2 to 3 days. Default roast for a Medium roast profile = 3.2 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.5 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.5 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 603757,
+    "endTempC": 218.3,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        54887,
+        99.7
+      ],
+      [
+        109774,
+        121.8
+      ],
+      [
+        164661,
+        139.8
+      ],
+      [
+        219548,
+        157.1
+      ],
+      [
+        274435,
+        174.0
+      ],
+      [
+        329322,
+        190.2
+      ],
+      [
+        384209,
+        201.0
+      ],
+      [
+        439096,
+        208.2
+      ],
+      [
+        493983,
+        211.9
+      ],
+      [
+        548870,
+        214.9
+      ],
+      [
+        603757,
+        218.3
+      ]
+    ],
+    "source": "2000-2700m RTD v1.0.kpro"
+  },
+  {
+    "id": "cupping",
+    "name": "Cupping",
+    "designer": "Kaffelogic Ltd",
+    "description": "The CUPPING profile has been developed to roast coffee to a specific point in order to grind and immerse the coffee grounds with water. The purpose of the profile is to give you the best development result necessary for assessing the defects of the coffee as well as a base origin taste. You, the Kaffelogic user, can then determine through assessing the origin taste how best you would like to roast your coffee to achieve your brewing or extraction taste results . Roasters note - 18% to 19% development should be achieved post first crack on origins to have enough development. Default Cupping roast profile = 2 Recommended End (Light/Medium Roast for Cupping Coffee)",
+    "durationMs": 480000,
+    "endTempC": 210.8,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        43636,
+        102.7
+      ],
+      [
+        87273,
+        146.8
+      ],
+      [
+        130909,
+        163.6
+      ],
+      [
+        174545,
+        178.4
+      ],
+      [
+        218182,
+        186.0
+      ],
+      [
+        261818,
+        192.2
+      ],
+      [
+        305455,
+        198.4
+      ],
+      [
+        349091,
+        202.3
+      ],
+      [
+        392727,
+        205.3
+      ],
+      [
+        436364,
+        208.0
+      ],
+      [
+        480000,
+        210.8
+      ]
+    ],
+    "source": "Cupping v1.0.kpro"
+  },
+  {
+    "id": "d-roast",
+    "name": "D-Roast",
+    "designer": "Damian Brakel",
+    "description": "I keep coming back to this profile, so I thought I would share with you. No claims, I made it for a particular beanm but it works well for everything I’ve tried, however it is your experience is what matters. Hope you like it!",
+    "durationMs": 848880,
+    "endTempC": 238.2,
+    "firstCrackC": 208.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        77171,
+        94.5
+      ],
+      [
+        154342,
+        122.7
+      ],
+      [
+        231513,
+        150.3
+      ],
+      [
+        308684,
+        171.9
+      ],
+      [
+        385855,
+        191.0
+      ],
+      [
+        463025,
+        205.9
+      ],
+      [
+        540196,
+        215.5
+      ],
+      [
+        617367,
+        225.4
+      ],
+      [
+        694538,
+        232.4
+      ],
+      [
+        771709,
+        236.2
+      ],
+      [
+        848880,
+        238.2
+      ]
+    ],
+    "source": "D-Roast.kpro"
+  },
+  {
+    "id": "decaf",
+    "name": "Decaf",
+    "designer": "Kaffelogic Ltd",
+    "description": "The DECAF profile is used to maximise the flavour from decaf coffee. The majority of your decaf coffee will work well with this profile. Medium/Light Roast: 19.8% is Important for development in DECAF Medium Roast: 25% is Important for development in DECAF Medium/Dark Roast: 28% is Important for development in DECAF Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Medium/Light roast profile = 2.1 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium/Dark roast profile = 4.0 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 558075,
+    "endTempC": 222.5,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        50734,
+        102.5
+      ],
+      [
+        101468,
+        134.7
+      ],
+      [
+        152202,
+        159.3
+      ],
+      [
+        202936,
+        176.5
+      ],
+      [
+        253670,
+        187.0
+      ],
+      [
+        304405,
+        196.4
+      ],
+      [
+        355139,
+        206.2
+      ],
+      [
+        405873,
+        211.5
+      ],
+      [
+        456607,
+        215.5
+      ],
+      [
+        507341,
+        219.4
+      ],
+      [
+        558075,
+        222.5
+      ]
+    ],
+    "source": "Decaf v1.0.kpro"
+  },
+  {
+    "id": "filter-origin",
+    "name": "Filter-Origin",
+    "designer": "Kaelin McCowan",
+    "description": "Profile optimized for a light filter roast (1.2 roast level) to express origin characteristics and feature balanced acidity/sweetness. Have been using right after roasting or within few days of roasting. Designed to push more more heat tranfer earlier in the beans and then a gradual ROR decline and min 20% DTR. Despite early higher heat application this profile still works well with lower available mains power. Not recommended for roasts beyond 2.0 roast level due to low ROR at end of roast.",
+    "durationMs": 588875,
+    "endTempC": 216.4,
+    "firstCrackC": 208.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        53534,
+        112.4
+      ],
+      [
+        107068,
+        151.1
+      ],
+      [
+        160602,
+        169.5
+      ],
+      [
+        214136,
+        176.8
+      ],
+      [
+        267670,
+        185.3
+      ],
+      [
+        321205,
+        193.2
+      ],
+      [
+        374739,
+        197.1
+      ],
+      [
+        428273,
+        204.0
+      ],
+      [
+        481807,
+        210.3
+      ],
+      [
+        535341,
+        215.0
+      ],
+      [
+        588875,
+        216.4
+      ]
+    ],
+    "source": "Filter Origin.kpro"
+  },
+  {
+    "id": "peanut",
+    "name": "Peanut",
+    "designer": "Kaffelogic Ltd",
+    "description": "Constant Temperature for Peanuts",
+    "durationMs": 648647,
+    "endTempC": 150.0,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        58968,
+        69.5
+      ],
+      [
+        117936,
+        95.9
+      ],
+      [
+        176904,
+        119.9
+      ],
+      [
+        235872,
+        136.2
+      ],
+      [
+        294840,
+        147.9
+      ],
+      [
+        353807,
+        150.0
+      ],
+      [
+        412775,
+        150.0
+      ],
+      [
+        471743,
+        150.0
+      ],
+      [
+        530711,
+        150.0
+      ],
+      [
+        589679,
+        150.0
+      ],
+      [
+        648647,
+        150.0
+      ]
+    ],
+    "source": "Peanut.kpro"
+  },
+  {
+    "id": "popcorn-v1",
+    "name": "Popcorn v1.0",
+    "designer": "CoffeeRoast",
+    "description": "Versuchsprofil für trockene Popcornmais-Körner. Die Fachliteratur nennt etwa 180 °C als kritische Kerntemperatur, bei der fast alle geeigneten Körner aufplatzen. Die gemessene Röstertemperatur ist nicht identisch mit der Kerntemperatur. Deshalb langsam auf 180 °C annähern, bei maximal 185 °C bis zur Zehn-Minuten-Marke halten und dann automatisch beenden. Mit kleiner Charge und unter ständiger Aufsicht testen. Lüfter zunächst etwa 70–80 %, bei ausgeworfenen Körnern reduzieren. Manuell abkühlen, sobald zwischen den Pops mehr als 2–3 Sekunden liegen.",
+    "durationMs": 600000,
+    "endTempC": 185.0,
+    "firstCrackC": 180.0,
+    "previewPoints": [
+      [
+        0,
+        25.0
+      ],
+      [
+        54545,
+        96.6
+      ],
+      [
+        109091,
+        149.5
+      ],
+      [
+        163636,
+        177.5
+      ],
+      [
+        218182,
+        185.0
+      ],
+      [
+        272727,
+        185.0
+      ],
+      [
+        327273,
+        185.0
+      ],
+      [
+        381818,
+        185.0
+      ],
+      [
+        436364,
+        185.0
+      ],
+      [
+        490909,
+        185.0
+      ],
+      [
+        545455,
+        185.0
+      ],
+      [
+        600000,
+        185.0
+      ]
+    ],
+    "source": "Popcorn v1.0.kpro"
+  },
+  {
+    "id": "raost-v5",
+    "name": "Raost v5",
+    "designer": "benjaminfleon",
+    "description": "PLEASE READ This new version of the Raost profile is designed based on Scott Rao’s concepts and recommendations on roasting, as well as my experience with the KL; and to be modified to suit your needs, while making sure important things are taken care of (like the smooth decline in ROR). By default, it’s meant for a relatively fast and light roast with plenty of development. The default settings are set for a roast of an 80 gram batch, with ~27% DTR and an end temp of ~220°C in ~6 minutes and 20 seconds (level 3.1). I find that this is a pretty good starting point and benchmark for most specialty coffees. I recommend using this as a template, making adjustments for each specific coffee, and then saving it as a different profile. INSTRUCTIONS Please",
+    "durationMs": 530000,
+    "endTempC": 223.0,
+    "firstCrackC": 206.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        48182,
+        106.5
+      ],
+      [
+        96364,
+        208.6
+      ],
+      [
+        144545,
+        223.0
+      ],
+      [
+        192727,
+        223.0
+      ],
+      [
+        240909,
+        223.0
+      ],
+      [
+        289091,
+        223.0
+      ],
+      [
+        337273,
+        223.0
+      ],
+      [
+        385455,
+        223.0
+      ],
+      [
+        433636,
+        223.0
+      ],
+      [
+        481818,
+        223.0
+      ],
+      [
+        530000,
+        223.0
+      ]
+    ],
+    "source": "Raost v5.kpro"
+  },
+  {
+    "id": "robusta-v1",
+    "name": "Robusta",
+    "designer": "Kaffelogic Ltd",
+    "description": "The ROBUSTA profile is designed to work with all types of robusta. The development percentage post 1st crack is important. 25% to 27% we have found to give us the best development and taste. Default roast for a Medium roast profile = 3.0 Recommended End (Great for Espresso + Aeropress , Rich Balanced espresso with medium body) Light/Medium roast profile = 2.2 Recommended End (Great for Pour Overs + Plungers and bright espresso) Medium Dark roast profile = 4.8 Recommended End (Great for Espresso with Rich intense deep notes)",
+    "durationMs": 684300,
+    "endTempC": 226.8,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        62209,
+        84.5
+      ],
+      [
+        124418,
+        115.3
+      ],
+      [
+        186627,
+        145.1
+      ],
+      [
+        248836,
+        169.1
+      ],
+      [
+        311045,
+        189.9
+      ],
+      [
+        373255,
+        200.8
+      ],
+      [
+        435464,
+        210.0
+      ],
+      [
+        497673,
+        216.0
+      ],
+      [
+        559882,
+        219.1
+      ],
+      [
+        622091,
+        222.0
+      ],
+      [
+        684300,
+        226.8
+      ]
+    ],
+    "source": "Robusta v1.0.kpro"
+  },
+  {
+    "id": "super-dark-v1",
+    "name": "Super dark",
+    "designer": "Kaffelogic Ltd",
+    "description": "This SUPER DARK profile is developed to give you the maximum intensity and smokey flavour from your green beans roasted on the Kaffelogic. The profile development percentage of between 36% to 38% provides the maximum flavour result through brewing and extraction. Default for a Dark roast profile = 5.6 Recommended End (Smokey, Dark, Full Roast flavours in Espresso)",
+    "durationMs": 757088,
+    "endTempC": 239.4,
+    "firstCrackC": 0.0,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        68826,
+        121.4
+      ],
+      [
+        137652,
+        164.7
+      ],
+      [
+        206479,
+        177.8
+      ],
+      [
+        275305,
+        188.8
+      ],
+      [
+        344131,
+        197.4
+      ],
+      [
+        412957,
+        206.1
+      ],
+      [
+        481783,
+        214.9
+      ],
+      [
+        550609,
+        223.2
+      ],
+      [
+        619436,
+        230.6
+      ],
+      [
+        688262,
+        235.7
+      ],
+      [
+        757088,
+        239.4
+      ]
+    ],
+    "source": "Super dark v1.0.kpro"
+  },
+  {
+    "id": "wbrc-sidra-gle",
+    "name": "SIDRA GLE",
+    "designer": "CARLOS MEDINA",
+    "description": "",
+    "durationMs": 661968,
+    "endTempC": 221.4,
+    "firstCrackC": 206.5,
+    "previewPoints": [
+      [
+        0,
+        0.0
+      ],
+      [
+        60179,
+        184.2
+      ],
+      [
+        120358,
+        209.7
+      ],
+      [
+        180537,
+        214.5
+      ],
+      [
+        240716,
+        217.8
+      ],
+      [
+        300895,
+        219.9
+      ],
+      [
+        361073,
+        221.0
+      ],
+      [
+        421252,
+        221.4
+      ],
+      [
+        481431,
+        221.4
+      ],
+      [
+        541610,
+        221.4
+      ],
+      [
+        601789,
+        221.4
+      ],
+      [
+        661968,
+        221.4
+      ]
+    ],
+    "source": "WBRC competition.kpro"
+  }
+]

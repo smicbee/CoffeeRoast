@@ -1,0 +1,8 @@
+{
+  "name": "coffeeroast-v2-web",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "ajv": "8.18.0"
+  }
+}

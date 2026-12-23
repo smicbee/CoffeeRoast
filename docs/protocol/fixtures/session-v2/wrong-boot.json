@@ -1,0 +1,1 @@
+{"protocolVersion":2,"deviceId":"cr-esp32-01","bootId":"boot-other","type":"snapshot","stateRevision":18,"eventSeq":42,"telemetrySeq":901,"snapshot":{"state":"idle","heaterOn":false,"fanPwm":0,"temperatureC":24.2,"setpointC":0,"recipeId":null,"recipeRevision":null,"failsafeLatched":false}}

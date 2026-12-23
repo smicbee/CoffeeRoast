@@ -1,0 +1,3 @@
+# Arduino CLI may create a sketch-local build directory when no output path is supplied.
+/examples/*/build/
+/build/

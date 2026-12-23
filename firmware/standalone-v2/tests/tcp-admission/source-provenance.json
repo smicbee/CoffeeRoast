@@ -1,0 +1,27 @@
+{
+  "upstreamFile": "esp-idf-53ff7d43/components/lwip/lwip/src/core/tcp_in.c",
+  "upstreamSha256": "8cf31e2928c8c6eefb1f2160059f072d91ae44504269ac3e6df76a0ca0c98afe",
+  "instrumentedSha256": "4a18a3d676f601b378fff326761d2a5ec7d69e82d4ecf5d8e9f02cebab5a6247",
+  "replacements": [
+    [
+      "#include \"lwip/opt.h\"",
+      "#include \"lwip/opt.h\"\n#include \"TcpAdmissionCounters.h\"\nconst volatile uint32_t coffeeroast_tcp_admission_input_v1 = 1;"
+    ],
+    [
+      "  } else if (flags & TCP_SYN) {",
+      "  } else if (flags & TCP_SYN) {\n    coffeeroast_tcp_syn_seen(pcb->local_port);"
+    ],
+    [
+      "    if (pcb->accepts_pending >= pcb->backlog) {",
+      "    if (pcb->accepts_pending >= pcb->backlog) {\n      coffeeroast_tcp_syn_rejected(pcb->local_port, tcphdr->src, seqno, pcb->accepts_pending, pcb->backlog, 1);"
+    ],
+    [
+      "    if (npcb == NULL) {\n      err_t err;",
+      "    if (npcb == NULL) {\n      coffeeroast_tcp_syn_rejected(pcb->local_port, tcphdr->src, seqno, pcb->accepts_pending, pcb->backlog, 2);\n      err_t err;"
+    ],
+    [
+      "    /* Set up the new PCB. */",
+      "    coffeeroast_tcp_syn_admitted(pcb->local_port);\n    /* Set up the new PCB. */"
+    ]
+  ]
+}

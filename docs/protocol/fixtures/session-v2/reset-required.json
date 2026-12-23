@@ -1,0 +1,1 @@
+{"protocolVersion":2,"deviceId":"cr-esp32-01","bootId":"boot-20260901-a","type":"resetRequired","reason":"cursor_too_old","stateRevision":19,"eventSeq":43,"telemetrySeq":902,"snapshot":{"state":"roasting","heaterOn":false,"fanPwm":80,"temperatureC":24.5,"setpointC":180,"recipeId":"ethiopia-light","recipeRevision":7,"failsafeLatched":false}}

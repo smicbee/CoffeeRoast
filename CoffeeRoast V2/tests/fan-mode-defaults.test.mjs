@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const appSource = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+const embeddedSource = fs.readFileSync(new URL('../../firmware/standalone-v2/web/device-ui.html', import.meta.url), 'utf8');
+assert.doesNotMatch(appSource, /function applyFanModeDefaults/);
+assert.doesNotMatch(appSource, /config-startFanPercent.*defaultStart/);
+assert.match(embeddedSource, /function applyFanModeDefaults\(\)\{updateDiagnosticInputs\(\)\}/);
+assert.match(embeddedSource, /id="diagAutoFan"[^>]*>Automatik übernehmen/);
+assert.match(embeddedSource, /id="calibrationMass" type="number" min="90" max="120"/);
+assert.match(embeddedSource, /id="diagMass" type="range" min="90" max="150"/);
+assert.match(embeddedSource, /fanAccessibleMaximum\(\)/);
+console.log('PASS fan mode preservation: hardware-mode changes do not reset saved fan/PID fields; 90–120g reference / 90–150g run and explicit automation control');

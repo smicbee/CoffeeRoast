@@ -1,0 +1,2 @@
+time_ms,target_c,temp_c,heater,fan,fan_applied,state,fault,sensor_ok,control_end,paused
+this,row,is,intentionally,malformed

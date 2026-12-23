@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coffeeroast.local/schema/session-v2.json",
+  "title": "CoffeeRoast Session V2 wire messages",
+  "description": "Strict shape contract for protocol version 2. Runtime enforces ordering, boot identity, retention, and cross-message causality; client ACK/result correlation and loss recovery are runtime/client logic intentionally outside JSON Schema.",
+  "oneOf": [
+    { "$ref": "#/$defs/hello" }, { "$ref": "#/$defs/welcome" }, { "$ref": "#/$defs/snapshot" },
+    { "$ref": "#/$defs/event" }, { "$ref": "#/$defs/telemetry" }, { "$ref": "#/$defs/command" },
+    { "$ref": "#/$defs/commandAck" }, { "$ref": "#/$defs/commandResult" }, { "$ref": "#/$defs/ping" },
+    { "$ref": "#/$defs/pong" }, { "$ref": "#/$defs/resync" }, { "$ref": "#/$defs/resetRequired" },
+    { "$ref": "#/$defs/closeError" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$", "description": "ASCII identifier; compared byte-for-byte for idempotency." },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/+\\-]*$", "description": "Opaque ASCII retry identifier, not a credential." },
+    "version": { "type": "integer", "const": 2 },
+    "seq": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "recipeRevision": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+    "state": { "type": "string", "enum": ["idle", "ready", "preheat", "roasting", "paused", "interrupted", "cooling", "completed", "fault"], "description": "Authoritative lowercase firmware state." },
+    "snapshotCore": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state", "heaterOn", "fanPwm", "recipeId", "recipeRevision"],
+      "properties": {
+        "state": { "$ref": "#/$defs/state" }, "heaterOn": { "type": "boolean" },
+        "fanPwm": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "temperatureC": { "type": "number", "minimum": -50, "maximum": 600 },
+        "setpointC": { "type": "number", "minimum": 0, "maximum": 600 },
+        "recipeId": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "recipeRevision": { "anyOf": [{ "$ref": "#/$defs/recipeRevision" }, { "type": "null" }] },
+        "failsafeLatched": { "type": "boolean" }
+      },
+      "allOf": [{ "if": { "properties": { "recipeId": { "type": "null" } } }, "then": { "properties": { "recipeRevision": { "type": "null" } } } }, { "if": { "properties": { "recipeRevision": { "type": "null" } } }, "then": { "properties": { "recipeId": { "type": "null" } } } }]
+    },
+    "fullSnapshot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state", "heaterOn", "fanPwm", "temperatureC", "setpointC", "failsafeLatched", "recipeId", "recipeRevision"],
+      "properties": {
+        "state": { "$ref": "#/$defs/state" }, "heaterOn": { "type": "boolean" },
+        "fanPwm": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "temperatureC": { "type": "number", "minimum": -50, "maximum": 600 },
+        "setpointC": { "type": "number", "minimum": 0, "maximum": 600 },
+        "recipeId": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "recipeRevision": { "anyOf": [{ "$ref": "#/$defs/recipeRevision" }, { "type": "null" }] },
+        "failsafeLatched": { "type": "boolean" }
+      },
+      "allOf": [{ "if": { "properties": { "recipeId": { "type": "null" } } }, "then": { "properties": { "recipeRevision": { "type": "null" } } } }, { "if": { "properties": { "recipeRevision": { "type": "null" } } }, "then": { "properties": { "recipeId": { "type": "null" } } } }]
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "required": ["commands", "maxSessions", "maxFrameBytes", "criticalEventRing", "commandQueue", "stopPriorityLatches", "stopCorrelationsPerSession", "idempotencyRecords", "terminalRetentionSeconds", "perSessionCriticalRefs", "telemetrySlots", "maxPendingSerializedBytes", "commandDeadlineMs"],
+      "properties": {
+        "commands": { "type": "array", "minItems": 5, "maxItems": 5, "uniqueItems": true, "items": { "type": "string", "enum": ["start", "pause", "resume", "stop", "acknowledge"] } },
+        "maxSessions": { "const": 6 }, "maxFrameBytes": { "const": 4096 }, "criticalEventRing": { "const": 64 }, "commandQueue": { "const": 16 }, "stopPriorityLatches": { "const": 1 }, "stopCorrelationsPerSession": { "const": 1 },
+        "idempotencyRecords": { "const": 32 }, "terminalRetentionSeconds": { "const": 120 }, "perSessionCriticalRefs": { "const": 16 },
+        "telemetrySlots": { "const": 1 }, "maxPendingSerializedBytes": { "const": 8192 }, "commandDeadlineMs": { "const": 5000 },
+        "telemetryHz": { "type": "number", "minimum": 0, "maximum": 10 }
+      }
+    },
+    "resume": { "type": "object", "additionalProperties": false, "required": ["bootId", "eventSeq", "telemetrySeq"], "properties": { "bootId": { "$ref": "#/$defs/id" }, "eventSeq": { "$ref": "#/$defs/seq" }, "telemetrySeq": { "$ref": "#/$defs/seq" } } },
+    "startPayload": { "type": "object", "additionalProperties": false, "required": ["recipeId", "recipeRevision"], "properties": { "recipeId": { "$ref": "#/$defs/id" }, "recipeRevision": { "$ref": "#/$defs/recipeRevision" } } },
+    "emptyPayload": { "type": "object", "additionalProperties": false, "maxProperties": 0 },
+    "sample": { "type": "object", "additionalProperties": false, "required": ["temperatureC", "heaterOn", "fanPwm"], "properties": { "temperatureC": { "type": "number", "minimum": -50, "maximum": 600 }, "heaterOn": { "type": "boolean" }, "fanPwm": { "type": "integer", "minimum": 0, "maximum": 255 } } },
+    "hello": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "clientInstanceId", "supportedProtocolVersions"], "properties": { "type": { "const": "hello" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "clientInstanceId": { "$ref": "#/$defs/id" }, "supportedProtocolVersions": { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 32 } }, "resume": { "$ref": "#/$defs/resume" } }, "allOf": [{ "if": { "properties": { "type": { "const": "hello" } } }, "then": { "properties": { "supportedProtocolVersions": { "contains": { "const": 2 } } } } }] },
+    "welcome": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "serverSessionId", "stateRevision", "eventSeq", "telemetrySeq", "capabilities", "snapshot"], "properties": { "type": { "const": "welcome" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "serverSessionId": { "$ref": "#/$defs/id" }, "stateRevision": { "$ref": "#/$defs/revision" }, "eventSeq": { "$ref": "#/$defs/seq" }, "telemetrySeq": { "$ref": "#/$defs/seq" }, "capabilities": { "$ref": "#/$defs/capabilities" }, "snapshot": { "$ref": "#/$defs/fullSnapshot" } } },
+    "snapshot": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "stateRevision", "eventSeq", "telemetrySeq", "snapshot"], "properties": { "type": { "const": "snapshot" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "stateRevision": { "$ref": "#/$defs/revision" }, "eventSeq": { "$ref": "#/$defs/seq" }, "telemetrySeq": { "$ref": "#/$defs/seq" }, "snapshot": { "$ref": "#/$defs/fullSnapshot" } } },
+    "event": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "eventSeq", "stateRevision", "eventKind", "snapshot"], "properties": { "type": { "const": "event" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "eventSeq": { "$ref": "#/$defs/seq" }, "stateRevision": { "$ref": "#/$defs/revision" }, "eventKind": { "type": "string", "enum": ["state_changed", "roast_started", "roast_paused", "roast_resumed", "roast_stopped", "roast_completed", "failsafe_latched", "failsafe_cleared", "recipe_changed"] }, "snapshot": { "$ref": "#/$defs/snapshotCore" } } },
+    "telemetry": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "stateRevision", "telemetrySeq", "sample"], "properties": { "type": { "const": "telemetry" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "stateRevision": { "$ref": "#/$defs/revision" }, "telemetrySeq": { "$ref": "#/$defs/seq" }, "sample": { "$ref": "#/$defs/sample" } } },
+    "commandBase": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "requestId", "command", "expectedStateRevision", "payload"], "properties": { "type": { "const": "command" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "requestId": { "$ref": "#/$defs/requestId" }, "command": { "type": "string", "enum": ["start", "pause", "resume", "stop", "acknowledge"] }, "expectedStateRevision": {}, "payload": {} } },
+    "command": { "oneOf": [
+      { "allOf": [{ "$ref": "#/$defs/commandBase" }, { "properties": { "command": { "const": "start" }, "expectedStateRevision": { "$ref": "#/$defs/revision" }, "payload": { "$ref": "#/$defs/startPayload" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/commandBase" }, { "properties": { "command": { "enum": ["pause", "resume", "acknowledge"] }, "expectedStateRevision": { "$ref": "#/$defs/revision" }, "payload": { "$ref": "#/$defs/emptyPayload" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/commandBase" }, { "properties": { "command": { "const": "stop" }, "expectedStateRevision": { "anyOf": [{ "$ref": "#/$defs/revision" }, { "type": "null" }] }, "payload": { "$ref": "#/$defs/emptyPayload" } } }] }
+    ] },
+    "reasonCode": { "type": "string", "enum": ["already_in_state", "state_revision_mismatch", "request_id_reused", "invalid_state", "unsafe", "operation_locked", "queue_full", "protocol_error"], "description": "Stable machine-readable terminal reason; clients branch only on this enum." },
+    "retryDisposition": { "type": "string", "enum": ["retained", "not_retained"], "description": "Whether this exact (requestId, typedFingerprint) attempt has a retained idempotency record/result." },
+    "ackBase": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "requestId", "commandSeq", "admission", "retryDisposition"], "properties": { "type": { "const": "commandAck" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "requestId": { "$ref": "#/$defs/requestId" }, "commandSeq": { "$ref": "#/$defs/seq" }, "admission": { "type": "string", "enum": ["accepted", "duplicate", "in_flight", "rejected"] }, "retryDisposition": { "$ref": "#/$defs/retryDisposition" }, "reasonCode": { "$ref": "#/$defs/reasonCode" }, "message": { "type": "string", "maxLength": 160 } } },
+    "commandAck": { "oneOf": [
+      { "allOf": [{ "$ref": "#/$defs/ackBase" }, { "properties": { "admission": { "enum": ["accepted", "duplicate", "in_flight"] }, "retryDisposition": { "const": "retained" } }, "not": { "required": ["reasonCode"] } }] },
+      { "allOf": [{ "$ref": "#/$defs/ackBase" }, { "required": ["reasonCode"], "properties": { "admission": { "const": "rejected" }, "reasonCode": { "enum": ["request_id_reused", "operation_locked", "protocol_error"] }, "retryDisposition": { "const": "retained" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/ackBase" }, { "required": ["reasonCode"], "properties": { "admission": { "const": "rejected" }, "reasonCode": { "const": "queue_full" }, "retryDisposition": { "enum": ["retained", "not_retained"] } } }] }
+    ] },
+    "resultBase": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "requestId", "commandSeq", "outcome", "changed", "stateRevision", "snapshot", "retryDisposition"], "properties": { "type": { "const": "commandResult" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "requestId": { "$ref": "#/$defs/requestId" }, "commandSeq": { "$ref": "#/$defs/seq" }, "outcome": { "type": "string", "enum": ["applied", "no_op", "stale", "rejected", "conflict", "busy"] }, "changed": { "type": "boolean" }, "stateRevision": { "$ref": "#/$defs/revision" }, "snapshot": { "$ref": "#/$defs/snapshotCore" }, "retryDisposition": { "$ref": "#/$defs/retryDisposition" }, "reasonCode": { "$ref": "#/$defs/reasonCode" }, "message": { "type": "string", "maxLength": 160 } } },
+    "commandResult": { "oneOf": [
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "properties": { "outcome": { "const": "applied" }, "changed": { "const": true }, "retryDisposition": { "const": "retained" } }, "not": { "required": ["reasonCode"] } }] },
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "required": ["reasonCode"], "properties": { "outcome": { "const": "no_op" }, "changed": { "const": false }, "reasonCode": { "const": "already_in_state" }, "retryDisposition": { "const": "retained" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "required": ["reasonCode"], "properties": { "outcome": { "const": "stale" }, "changed": { "const": false }, "reasonCode": { "const": "state_revision_mismatch" }, "retryDisposition": { "const": "retained" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "required": ["reasonCode"], "properties": { "outcome": { "const": "conflict" }, "changed": { "const": false }, "reasonCode": { "const": "request_id_reused" }, "retryDisposition": { "const": "retained" } } }] },
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "required": ["reasonCode"], "properties": { "outcome": { "const": "busy" }, "changed": { "const": false }, "reasonCode": { "const": "queue_full" }, "retryDisposition": { "enum": ["retained", "not_retained"] } } }] },
+      { "allOf": [{ "$ref": "#/$defs/resultBase" }, { "required": ["reasonCode"], "properties": { "outcome": { "const": "rejected" }, "changed": { "const": false }, "reasonCode": { "enum": ["invalid_state", "unsafe", "operation_locked", "protocol_error"] }, "retryDisposition": { "const": "retained" } } }] }
+    ] },
+    "ping": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId"], "properties": { "type": { "const": "ping" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "nonce": { "type": "string", "minLength": 1, "maxLength": 64 } } },
+    "pong": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId"], "properties": { "type": { "const": "pong" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "nonce": { "type": "string", "minLength": 1, "maxLength": 64 } } },
+    "resync": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "eventSeq", "telemetrySeq"], "properties": { "type": { "const": "resync" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "eventSeq": { "$ref": "#/$defs/seq" }, "telemetrySeq": { "$ref": "#/$defs/seq" } } },
+    "resetRequired": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "reason", "stateRevision", "eventSeq", "telemetrySeq", "snapshot"], "properties": { "type": { "const": "resetRequired" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "reason": { "type": "string", "enum": ["wrong_boot", "cursor_too_old", "invalid_cursor"] }, "stateRevision": { "$ref": "#/$defs/revision" }, "eventSeq": { "$ref": "#/$defs/seq" }, "telemetrySeq": { "$ref": "#/$defs/seq" }, "snapshot": { "$ref": "#/$defs/fullSnapshot" } } },
+    "closeError": { "type": "object", "additionalProperties": false, "required": ["type", "protocolVersion", "deviceId", "bootId", "code", "message"], "properties": { "type": { "const": "close" }, "protocolVersion": { "$ref": "#/$defs/version" }, "deviceId": { "$ref": "#/$defs/id" }, "bootId": { "$ref": "#/$defs/id" }, "code": { "type": "string", "enum": ["protocol_error", "unsupported_version", "frame_too_large", "slow_client", "server_busy"] }, "message": { "type": "string", "maxLength": 160 } } }
+  }
+}

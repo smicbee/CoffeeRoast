@@ -1,0 +1,22 @@
+{
+  "protocol": "session-v2",
+  "expectedDeviceId": "cr-esp32-01",
+  "expectedBoot": "boot-20260901-a",
+  "expectedEventSeq": 42,
+  "expectedTelemetrySeq": 901,
+  "cases": {
+    "welcome": {"file":"welcome.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"welcome","expectedEventSeq":42,"expectedTelemetrySeq":901,"expectedStateRevision":18},
+    "snapshot": {"file":"snapshot.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"snapshot","expectedEventSeq":42,"expectedTelemetrySeq":901,"expectedStateRevision":18},
+    "telemetry": {"file":"telemetry.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"telemetry","expectedTelemetrySeq":902,"expectedStateRevision":19},
+    "command-ack": {"file":"command-ack.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"commandAck","expectedRequestId":"android-michael-01:000042","expectedCommandSeq":77,"admission":"accepted","retryDisposition":"retained","causalGroup":"start-42"},
+    "command-result-applied": {"file":"command-result-applied.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"commandResult","expectedStateRevision":19,"expectedRequestId":"android-michael-01:000042","expectedCommandSeq":77,"outcome":"applied","changed":true,"retryDisposition":"retained","causalGroup":"start-42"},
+    "command-result-stale": {"file":"command-result-stale.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"commandResult","expectedStateRevision":19,"expectedRequestId":"android-michael-01:000043","expectedCommandSeq":78,"outcome":"stale","changed":false,"reasonCode":"state_revision_mismatch","retryDisposition":"retained"},
+    "command-result-conflict": {"file":"command-result-conflict.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"commandResult","expectedStateRevision":19,"expectedRequestId":"android-michael-01:000044","expectedCommandSeq":79,"outcome":"conflict","changed":false,"reasonCode":"request_id_reused","retryDisposition":"retained"},
+    "reset-required": {"file":"reset-required.json","schema":"valid","frame":"valid","runtime":"valid","expectedType":"resetRequired","expectedEventSeq":43,"expectedTelemetrySeq":902,"expectedStateRevision":19,"reason":"cursor_too_old"},
+    "unknown-type": {"file":"unknown-type.json","schema":"invalid","frame":"valid","runtime":"invalid","expectedType":"mystery"},
+    "oversize": {"file":"oversize.json","schema":"valid","frame":"invalid","runtime":"invalid","expectedType":"telemetry","expectedTelemetrySeq":902,"expectedStateRevision":19,"reason":"frame_too_large"},
+    "wrong-event-sequence": {"file":"wrong-event-sequence.json","schema":"valid","frame":"valid","runtime":"invalid","expectedType":"event","expectedEventSeq":43,"expectedStateRevision":19,"eventKind":"roast_started","nextEventSeq":43},
+    "wrong-telemetry-sequence": {"file":"wrong-telemetry-sequence.json","schema":"valid","frame":"valid","runtime":"invalid","expectedType":"telemetry","expectedTelemetrySeq":904,"expectedStateRevision":19,"nextTelemetrySeq":902},
+    "wrong-boot": {"file":"wrong-boot.json","schema":"valid","frame":"valid","runtime":"invalid","expectedType":"snapshot","expectedEventSeq":42,"expectedTelemetrySeq":901,"expectedStateRevision":18}
+  }
+}

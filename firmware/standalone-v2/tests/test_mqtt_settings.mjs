@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const html = fs.readFileSync(new URL('../web/device-ui.html', import.meta.url), 'utf8');
+const start = html.indexOf('function mqttSettingsHeaders');
+const end = html.indexOf('\nfunction renderMqttStatus', start);
+assert.ok(start >= 0 && end > start, 'MQTT helper must be present in the source UI');
+const context = {};
+vm.runInNewContext(`globalThis.mqttSettingsHeaders = ${html.slice(start, end)};`, context);
+const mqttSettingsHeaders = context.mqttSettingsHeaders;
+const base = {enabled:true, brokerUri:'mqtt://ha.local:1883', username:'roaster', discoveryPrefix:'homeassistant', password:'', clearPassword:false};
+assert.equal(mqttSettingsHeaders(base)['X-MQTT-Enabled'], 'true');
+assert.equal('X-MQTT-Password' in mqttSettingsHeaders(base), false);
+assert.equal(mqttSettingsHeaders({...base, password:'test-only'})['X-MQTT-Password'], 'test-only');
+assert.equal(mqttSettingsHeaders({...base, clearPassword:true})['X-MQTT-Clear-Password'], 'true');
+assert.throws(() => mqttSettingsHeaders({...base, password:'test-only', clearPassword:true}));
+assert.throws(() => mqttSettingsHeaders({...base, username:'bad\r\nheader'}));
+assert.throws(() => mqttSettingsHeaders({...base, password:'x'.repeat(65)}));
+assert.equal(mqttSettingsHeaders({...base, password:' keep spaces '})['X-MQTT-Password'], ' keep spaces ');
+assert.throws(() => mqttSettingsHeaders({...base, enabled:true, brokerUri:''}));
+assert.throws(() => mqttSettingsHeaders({...base, discoveryPrefix:'bad/plus'}));
+assert.match(html, /function loadMqttSettings/);
+assert.match(html, /persistencePending/);
+assert.match(html, /Fernstart über MQTT wird nicht unterstützt/);
+console.log('MQTT settings UI helper and contract checks passed');
