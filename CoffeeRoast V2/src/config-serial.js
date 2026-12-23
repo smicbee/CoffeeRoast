@@ -52,9 +52,13 @@ export class ConfigSerialTransport {
         this.lines.length = 0;
         const info = port.getInfo?.() || {};
         this.portName = info.usbVendorId ? `USB ${hex(info.usbVendorId)}:${hex(info.usbProductId || 0)}` : 'Serieller Controller';
-        this.readLoopPromise = this.readLoop(port, this.connectionGeneration);
-        try { await port.setSignals?.({dataTerminalReady: true, requestToSend: false}); } catch {}
-        await this.handshake();
+        // Claim the queue before the first await: polling can see connected
+        // while DTR/hello are still pending. It must never interleave writes.
+        await this.runExclusive(async () => {
+          this.readLoopPromise = this.readLoop(port, this.connectionGeneration);
+          try { await port.setSignals?.({dataTerminalReady: true, requestToSend: false}); } catch {}
+          await this.handshake();
+        });
         return;
       } catch (error) {
         lastError = error;

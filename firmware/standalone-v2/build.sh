@@ -76,19 +76,7 @@ print(matches[0][-2])
   fi
 }
 
-"$ARDUINO_CLI" core list --format json | "$PYTHON_BIN" -c '
-import json, sys
-platforms = json.load(sys.stdin).get("platforms", [])
-if not any(p.get("id") == "esp32:esp32" and p.get("installed_version") == "3.3.10" for p in platforms):
-    raise SystemExit("required Arduino core esp32:esp32@3.3.10 is not installed")
-'
-"$ARDUINO_CLI" lib list --format json | "$PYTHON_BIN" -c '
-import json, sys
-libraries = json.load(sys.stdin).get("installed_libraries", [])
-if not any(x.get("library", {}).get("name") == "MAX6675 library" and
-           x.get("library", {}).get("version") == "1.1.2" for x in libraries):
-    raise SystemExit("required MAX6675 library@1.1.2 is not installed")
-'
+"$PYTHON_BIN" "$SOURCE/tools/check_toolchain.py" "$ARDUINO_CLI"
 
 # The USB queue depends on truthful zero-timeout acceptance, including line-state
 # races. Pin and patch the reviewed core, or fail before producing an artifact.
@@ -116,6 +104,7 @@ safe_clean "$ARDUINO_ESC_BUILD"
   --output "$ROOT/android/app/src/main/assets/device-ui.html" --html-only --check
 "$PYTHON_BIN" "$SOURCE/tests/test_generate_device_web_ui.py"
 "$PYTHON_BIN" "$SOURCE/tests/check_device_web_ui.py" --node "$NODE_BIN"
+(cd "$ROOT/CoffeeRoast V2" && npm ci --no-audit --no-fund)
 "$NODE_BIN" --test "$ROOT/CoffeeRoast V2/tests/"*.test.mjs
 cmake -S "$SOURCE" -B "$HOST_BUILD" -DCOFFEEROAST_ENABLE_SANITIZERS=ON \
   -DPython3_EXECUTABLE="$PYTHON_BIN"

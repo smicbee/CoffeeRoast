@@ -7,7 +7,7 @@ Moderne, browserbasierte Neuimplementierung der bisherigen `iRoastControl`-Anwen
 - direkte USB/COM-Verbindung zum ESP32 über die Web Serial API; nach der ersten Freigabe wird die USB-Kennung gespeichert und beim nächsten Seitenbesuch automatisch wieder verbunden
 - Ablaufbasis: `codex/fix-bugs-and-crashes` bei Referenzcommit `2c96788`
 - sichere Lüftervorbereitung: Heizung bleibt durchgehend 0, die gewählte Lüftergeschwindigkeit wird gerampt und bestätigt; erst der anschließende Röststart darf Heizleistung anfordern
-- integrierte Firmware v1.3.2 mit robustem Temperatursensor-Resync, hardwareseitigem SSR-Lüfterinterlock sowie Firmware-/Protokoll-/Hardwarekennung
+- Firmware 2.0 unter `../firmware/standalone-v2`; Vorgänger v1.3.2 mit robustem Temperatursensor-Resync, hardwareseitigem SSR-Lüfterinterlock sowie Firmware-/Protokoll-/Hardwarekennung
 - Browser-Flasher ausschließlich für die CoffeeRoast-RevA.2-Platine mit ESP32-S3-WROOM-1-N8R8, 8 MB Quad-Flash und 8 MB OPI-PSRAM
 - exakte Firmware-/Protokoll-/Hardwareprüfung nach dem Flashen
 - PID-Einstellungen werden pro Browserprofil in `localStorage` gespeichert und bei Rezeptwechseln sowie nach einem Reload wiederhergestellt
@@ -46,21 +46,13 @@ Die Website bindet ESP Web Tools ein. In Chrome oder Edge über HTTPS:
 
 1. Eine laufende Röstung beenden und den Röster abkühlen lassen.
 2. Den normalen Controller in der Website trennen.
-3. Im Bereich **Firmware** die empfohlene RevA.2-Version `2.0.0-core150` auswählen.
+3. Im Bereich **Firmware** die empfohlene RevA.2-Version `2.0.0-core250` auswählen.
 4. Ausschließlich die angeschlossene **CoffeeRoast-RevA.2-Platine mit ESP32-S3-WROOM-1-N8R8** auswählen.
-5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `status`-Abruf. Firmwareversion `2.0.0-core150`, Protokoll `5` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
+5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `status`-Abruf. Firmwareversion `2.0.0-core250`, Protokoll `5` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
 
-Das Manifest liegt unter `firmware/manifest-current.json`. Das 8-MB-Merged-Image wurde mit folgenden Zielparametern gebaut:
+Zuordnung Firmware / Web-App / Platinen, gepinnte Werkzeugversionen und Quellstand: [`../firmware/standalone-v2/RELEASES.md`](../firmware/standalone-v2/RELEASES.md). `firmware/releases.json` enthält hier nur die im Repository liegende Version; das Archiv des Webservers ist umfangreicher und darf bei einer Veröffentlichung nicht überschrieben werden.
 
-- FQBN `esp32:esp32:esp32s3`
-- ESP32-S3-WROOM-1-N8R8: 8 MB Quad-Flash, 8 MB OPI-PSRAM
-- Bootimage DIO, 80 MHz
-- Partitionierung `default_8MB`
-- native Hardware-USB-CDC, CDC beim Boot aktiviert
-- ESP32-Arduino-Core 3.3.10
-- Adafruit MAX6675 1.1.2
-
-Reproduzierbarer Build:
+Build des beheizbaren Images (nur Ausgabe nach `$OUTPUT`, keine Veröffentlichung):
 
 ```bash
 ARDUINO_CLI=/pfad/zu/arduino-cli bash "CoffeeRoast V2/firmware/build.sh"

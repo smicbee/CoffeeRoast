@@ -1,0 +1,14 @@
+{
+ "schemaVersion": 1,
+ "defaultVersion": "2.0.0-core250",
+ "releases": [
+  {
+   "version": "2.0.0-core250",
+   "manifestUrl": "/firmware/manifests/2.0.0-core250.json",
+   "downloadUrl": "/firmware/coffeeroast-reva2-n8r8-v2.0.0-core250.bin",
+   "sha256": "280cdb78cde15882ad0b753d512d033aaf94aff540ccd42fbb37202fe9651a79",
+   "installable": true,
+   "note": "Core250: Massenabhängige normale Kühlung; der gespeicherte Lüfterwert bei Referenzmasse wird mit der Chargenmasse skaliert, mit 10 % Mindestwert und absoluter Obergrenze. Heap-Lock-Härtung bleibt enthalten."
+  }
+ ]
+}

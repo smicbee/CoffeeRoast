@@ -12,7 +12,7 @@
   <script src="src/config-theme-init.js?v=fan-settings234"></script>
   <script type="module" src="src/firmware-installer.js?v=usb-read-recovery1"></script>
 <link rel="stylesheet" href="assets/settings-layout.css?v=1">
-</head>
+<script type="module" src="src/firmware-release.js?v=core251"></script><link rel="stylesheet" href="assets/firmware-versions.css?v=1"></head>
 <body>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="CoffeeRoast Werkbank">
@@ -54,11 +54,11 @@
           <div><b id="firmwareName">CoffeeRoast RevA.2</b><small id="firmwareVersion">Manifest wird gelesen …</small></div>
           <span class="hardware-tag">ESP32-S3 · N8R8</span>
         </div>
-        <esp-web-install-button id="firmwareInstaller" manifest="firmware/manifest-current.json?v=20260901-core150">
-          <button id="firmwareFlashButton" slot="activate" class="button primary" type="button">Firmware installieren</button>
+        <esp-web-install-button id="firmwareInstaller" manifest="firmware/manifest-current.json?v=250-280cdb78cde1">
+          <button id="firmwareFlashButton" disabled slot="activate" class="button primary" type="button">Firmware installieren</button>
           <p slot="unsupported" class="message error">Dieser Browser unterstützt den USB-Flasher nicht. Chrome oder Edge verwenden.</p>
           <p slot="not-allowed" class="message error">Firmwareinstallation ist in diesem Browserkontext nicht erlaubt.</p>
-        </esp-web-install-button>
+        </esp-web-install-button><div class="firmware-version-picker"><label for="firmwareVersionSelect">Verfügbare Versionen</label><select id="firmwareVersionSelect" disabled><option>Versionen werden geladen …</option></select><p><a id="firmwareVersionDownload" download hidden>Ausgewählte Firmware herunterladen</a></p><p id="firmwareVersionNote" aria-live="polite"></p></div>
         <p id="firmwareStatus" class="message" aria-live="polite">Vor dem Flashen andere Programme mit serieller Verbindung schließen.</p>
         
       </article>
@@ -142,6 +142,6 @@
 
   <footer><span>CoffeeRoast Werkbank</span><span></span></footer>
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="src/app.js?v=fan-settings234"></script>
+  <script type="module" src="src/app.js?v=core251"></script>
 </body>
 </html>

@@ -142,7 +142,7 @@ export async function readRawFlash8MiB(port, transportFactory) {
   try {
     await loader.main('no_reset');
     if (loader.chip?.CHIP_NAME !== 'ESP32-S3') throw new Error('Der verbundene Chip ist kein ESP32-S3.');
-    const readback = await loader.readFlash(0, FLASH_BYTES);
+    const readback = await loader.readFlash(0, FLASH_BYTES, (_packet, done, total) => console.info(`Flash backup: ${done}/${total}`));
     const bytes = readback instanceof Uint8Array ? readback : new Uint8Array(readback || []);
     if (bytes.length !== FLASH_BYTES) throw new Error('Der Flash-Readback ist nicht exakt 8MiB groß.');
     return bytes;

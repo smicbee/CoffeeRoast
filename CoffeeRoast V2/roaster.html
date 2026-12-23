@@ -11,7 +11,7 @@
 <script type="module" src="src/firmware-installer.js?v=usb-read-recovery1"></script>
 <script type="module" src="src/firmware-release.js?v=archive229-1"></script>
 <link rel="stylesheet" href="assets/settings-layout.css?v=1">
-<link rel="stylesheet" href="assets/machine-settings.css?v=core237-parity1">
+<link rel="stylesheet" href="assets/machine-settings.css?v=core251">
 <link rel="stylesheet" href="assets/firmware-versions.css?v=1"><link rel="stylesheet" href="assets/system-settings.css?v=core240-system1">
 </head>
 <body>
@@ -74,7 +74,7 @@
 <dialog id="recipeDetailsDialog" class="recipe-details-dialog" tabindex="-1"><article><div class="recipe-details-head"><div><span id="recipeDetailsKind" class="recipe-details-kind"></span><h2 id="recipeDetailsTitle">Rezept</h2></div><button id="recipeDetailsClose" class="quiet" aria-label="Rezeptdetails schließen">×</button></div><p id="recipeDetailsFacts" class="recipe-details-facts"></p><canvas id="recipeDetailsChart" class="recipe-details-chart" aria-label="Vergleichbarer Temperaturverlauf des Rezepts"></canvas><p id="recipeDetailsDescription" class="recipe-details-description"></p><div id="recipeDetailsActions" class="recipe-details-actions"><button id="recipeDetailsActivate" class="primary">Aktivieren</button></div></article></dialog>
 <dialog id="logDetailsDialog" class="log-details-dialog" tabindex="-1"><article><div class="log-details-head"><div><span class="log-details-kind">Röstprotokoll</span><h2 id="logViewerTitle">Röstverlauf</h2></div><button id="closeLogViewer" class="quiet" aria-label="Protokolldetails schließen">×</button></div><p id="logViewerMeta" class="log-details-meta"></p><canvas id="logChart" class="log-details-chart" aria-label="Gespeicherter Temperaturverlauf"></canvas><div class="legend log-details-legend"><span class="actual">Ist</span><span class="target">Soll</span></div><canvas id="logOutputChart" class="log-output-chart" aria-label="Gespeicherter Heater- und Lüfterverlauf"></canvas><div class="legend log-details-legend"><span class="heater">Heater</span><span class="fan">Lüfter</span></div><p id="logViewerIssue" class="log-details-issue hidden"></p><code id="logTechnicalId" class="log-technical-id"></code><div class="log-details-actions"><button id="analyzeLogBtn">PID auswerten</button><button id="exportLogBtn" class="quiet">JSON herunterladen</button></div></article></dialog>
 <dialog id="stopDialog"><form method="dialog"><h2>Röstung stoppen?</h2><p>Die Heizung wird ausgeschaltet und der Röster wechselt in die Kühlung.</p><label class="remember-stop"><input id="rememberStopCheck" type="checkbox">Diesen Zeitpunkt künftig automatisch stoppen</label><div class="row"><button value="cancel" class="quiet">Weiter rösten</button><button value="confirm" class="danger">Stoppen und kühlen</button></div></form></dialog>
-<script type="module" src="src/roaster-usb-bridge.js?v=fan-hil-20260918"></script>
-<script type="module" src="roaster-ui.js?v=core248-fan-feedback1"></script>
+<script type="module" src="src/roaster-usb-bridge.js?v=core251"></script>
+<script type="module" src="roaster-ui.js?v=core251"></script>
 </body>
 </html>

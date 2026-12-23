@@ -45,6 +45,7 @@ async function requestJson(command, kind, timeout = 3000) {
 }
 
 async function loadFirmwareManifest() {
+  if (document.getElementById('firmwareVersionSelect')) return;
   try {
     const response = await fetch('firmware/manifest-current.json', {cache: 'no-store'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
