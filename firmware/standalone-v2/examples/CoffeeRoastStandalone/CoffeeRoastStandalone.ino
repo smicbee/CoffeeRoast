@@ -904,6 +904,7 @@ RecipeStoreResult handleRecipeMutation(RecipeMutationAction action, const char* 
                                        const coffeeroast::Recipe* recipe, bool usbSelfRequest);
 bool recoveryApAllowsControl(bool usbSelfRequest);
 bool recipeMutationBusy();
+void resetWifiFailure();
 bool recoveryQuiescent(bool allowAutomaticApStart = false);
 bool wifiOperationAllowed();
 void forceSafePins();
