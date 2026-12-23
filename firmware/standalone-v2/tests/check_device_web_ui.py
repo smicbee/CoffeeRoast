@@ -58,7 +58,7 @@ def main() -> None:
     assert not missing, f"JavaScript references missing DOM ids: {missing}"
     required = {
         "liveRecipe", "startBtn", "stopBtn", "autoStopBox", "autoStopMode",
-        "autoStopTime", "autoStopTemperature", "saveAutoStopBtn",
+        "autoStopTime", "autoStopSeconds", "autoStopTemperature", "saveAutoStopBtn",
         "rememberStopBtn", "disableAutoStopBtn", "rememberStopCheck",
         "diagMass", "diagMassValue", "diagFan", "diagFanValue",
         "diagScale", "diagStartBtn", "diagStopBtn", "calibrationValues",
@@ -165,6 +165,9 @@ def main() -> None:
     assert "X-Auto-Stop-Elapsed-Ms" in script
     assert "X-Auto-Stop-Temperature-Milli-C" in script
     assert "mode==='temperature'" in script and "parseStopTime" in script
+    assert "function readAutoStopElapsedMs()" in script
+    assert 'id="autoStopTime" type="number"' in source and 'id="autoStopSeconds" type="number"' in source
+    assert 'placeholder="07:30"' not in source
     assert "X-Diagnostic-Fan-Percent" in script and "X-Diagnostic-Heater-Percent" in script
     assert "X-Bean-Mass-Grams" in script and "X-Roaster-Prepared" in script
     assert "X-Calibration-Report-Id" in script and "X-Expected-Pid-Version" in script
