@@ -46,9 +46,9 @@ Die Website bindet ESP Web Tools ein. In Chrome oder Edge über HTTPS:
 
 1. Eine laufende Röstung beenden und den Röster abkühlen lassen.
 2. Den normalen Controller in der Website trennen.
-3. Im Bereich **Firmware** die empfohlene RevA.2-Version `2.0.0-core250` auswählen.
+3. Im Bereich **Firmware** die empfohlene RevA.2-Version `2.0.0-core251` auswählen.
 4. Ausschließlich die angeschlossene **CoffeeRoast-RevA.2-Platine mit ESP32-S3-WROOM-1-N8R8** auswählen.
-5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `status`-Abruf. Firmwareversion `2.0.0-core250`, Protokoll `5` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
+5. Nach dem Flashen öffnet die Website den neu gestarteten Controller erneut und zeigt die eigene Bestätigung „Verifiziert“ erst nach einem echten `hello`- und `status`-Abruf. Firmwareversion `2.0.0-core251`, Protokoll `5` und Hardware `CoffeeRoast-RevA2-ESP32-S3-WROOM-1-N8R8` müssen exakt übereinstimmen. Falls der Browser den Port nicht automatisch erneut öffnen kann, **Installierte Version prüfen** anklicken und denselben ESP auswählen.
 
 Zuordnung Firmware / Web-App / Platinen, gepinnte Werkzeugversionen und Quellstand: [`../firmware/standalone-v2/RELEASES.md`](../firmware/standalone-v2/RELEASES.md). `firmware/releases.json` enthält hier nur die im Repository liegende Version; das Archiv des Webservers ist umfangreicher und darf bei einer Veröffentlichung nicht überschrieben werden.
 

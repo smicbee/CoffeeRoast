@@ -7,20 +7,25 @@
     "fqbn": "esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc,FlashMode=qio,FlashSize=8M,PartitionScheme=default_8MB,PSRAM=opi"
   },
   "toolchain": {
-    "evidence": "Verified frozen Core249 matrix; prototype, pwm, esc"
+    "arduinoCli": "1.5.1",
+    "esp32Core": "3.3.10",
+    "max6675Library": "1.1.2",
+    "buildHost": "x64 Windows",
+    "extraFlags": "-DCOFFEEROAST_LOCAL_WEB_CONTROL=1 -DCOFFEEROAST_MDNS_ENABLED=0 -DCOFFEEROAST_PROTOTYPE_OPEN_LOOP_HEATING=1"
   },
   "images": [
     {
-      "version": "2.0.0-core250",
-      "file": "coffeeroast-reva2-n8r8-v2.0.0-core250.bin",
+      "version": "2.0.0-core251",
+      "file": "coffeeroast-reva2-n8r8-v2.0.0-core251.bin",
       "source": "firmware/standalone-v2/examples/CoffeeRoastStandalone",
-      "applicationSize": 1670928,
-      "applicationSha256": "cb3ad3a004473b87941fdac089e15c883bee110f88359efba8aa2a2b26a0142e",
+      "applicationSize": 1674144,
+      "applicationSha256": "ea87c401bee7c86f77d3b3cac454a0d12be72604a7b24c72217c245b05223a7a",
       "mergedSize": 8388608,
-      "sha256": "280cdb78cde15882ad0b753d512d033aaf94aff540ccd42fbb37202fe9651a79",
+      "sha256": "d876a87d290d05561c7d69d66846dcfec95dd3729094ccc2c3c6787f77bfda8b",
       "releaseAuthority": "firmware/ota/latest.json",
       "applicationMatchesSignedOtaPayload": true
     }
   ],
-  "sourceCommit": "e48a4690f810e73ae152a6624beef8ec351474a3"
+  "sourceCommit": "b81dc666dece06c492420c5c718b1e84d05e2f76",
+  "hardwareTested": false
 }

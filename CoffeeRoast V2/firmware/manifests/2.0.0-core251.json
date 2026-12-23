@@ -1,0 +1,97 @@
+{
+  "name": "CoffeeRoast RevA.2 Controller – ESP32-S3-WROOM-1-N8R8",
+  "version": "2.0.0-core251",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "/firmware/coffeeroast-reva2-n8r8-v2.0.0-core251.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ],
+  "preservation": {
+    "hardware": "ESP32-S3",
+    "flashBytes": 8388608,
+    "oldLayout": [
+      {
+        "name": "nvs",
+        "offset": 36864,
+        "size": 20480,
+        "preserve": true
+      },
+      {
+        "name": "otadata",
+        "offset": 57344,
+        "size": 8192,
+        "preserve": false
+      },
+      {
+        "name": "app0",
+        "offset": 65536,
+        "size": 3342336,
+        "preserve": false
+      },
+      {
+        "name": "app1",
+        "offset": 3407872,
+        "size": 3342336,
+        "preserve": false
+      },
+      {
+        "name": "spiffs",
+        "offset": 6750208,
+        "size": 1572864,
+        "preserve": true
+      },
+      {
+        "name": "coredump",
+        "offset": 8323072,
+        "size": 65536,
+        "preserve": false
+      }
+    ],
+    "newLayout": [
+      {
+        "name": "nvs",
+        "offset": 36864,
+        "size": 20480,
+        "preserve": true
+      },
+      {
+        "name": "otadata",
+        "offset": 57344,
+        "size": 8192,
+        "preserve": false
+      },
+      {
+        "name": "app0",
+        "offset": 65536,
+        "size": 3342336,
+        "preserve": false
+      },
+      {
+        "name": "app1",
+        "offset": 3407872,
+        "size": 3342336,
+        "preserve": false
+      },
+      {
+        "name": "spiffs",
+        "offset": 6750208,
+        "size": 1572864,
+        "preserve": true
+      },
+      {
+        "name": "coredump",
+        "offset": 8323072,
+        "size": 65536,
+        "preserve": false
+      }
+    ]
+  }
+}

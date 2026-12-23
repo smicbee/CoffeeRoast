@@ -1,7 +1,15 @@
 {
  "schemaVersion": 1,
- "defaultVersion": "2.0.0-core250",
+ "defaultVersion": "2.0.0-core251",
  "releases": [
+  {
+   "version": "2.0.0-core251",
+   "manifestUrl": "/firmware/manifests/2.0.0-core251.json",
+   "downloadUrl": "/firmware/coffeeroast-reva2-n8r8-v2.0.0-core251.bin",
+   "sha256": "d876a87d290d05561c7d69d66846dcfec95dd3729094ccc2c3c6787f77bfda8b",
+   "installable": true,
+   "note": "Core251 – NICHT an Hardware getestet. Behebt GitHub-Issue #3: Rezeptwechsel per USB bei aktivem Setup-WLAN; ein 50-%-Lüfterminimum löst nicht mehr durch PWM-Rundung aus; der Heizpuls-Test wird überwacht; /api/v1/device über USB; Fehlermeldungen über Dialogen sichtbar; Lüfter-Referenztest; WLAN-Fehlergrund; wifi.forget am Setup-WLAN; Bohnenmenge bleibt nach Neustart erhalten. WARNUNG zu Core250: Auf der Geräteseite (auch App bis 0.3.28) nicht „HeaterPulse starten“ drücken – der Knopf kann einen vollen beheizten PID-Röstlauf starten. WARNUNG RevD Balanced: Die Rückseitenbeschriftung der Feldklemmen hat eine vertauschte Pin-Reihenfolge (auch 24 V, kein Verpolschutz). Nur nach der Vorderseite verdrahten und die Polarität messen."
+  },
   {
    "version": "2.0.0-core250",
    "manifestUrl": "/firmware/manifests/2.0.0-core250.json",
