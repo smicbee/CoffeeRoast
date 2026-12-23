@@ -1,0 +1,23 @@
+<!-- Android WebView can report zero CSS viewport-unit height after loadDataWithBaseURL.
+     Limit the workaround to detail dialogs; the controller and network paths are unchanged. -->
+<style id="android-detail-viewport-style">
+.recipe-details-dialog,.log-details-dialog{max-height:calc(var(--android-detail-height,100vh) - 24px)}
+.recipe-details-dialog article,.log-details-dialog article{max-height:calc(var(--android-detail-height,100vh) - 26px)}
+@media(max-width:620px){
+  .recipe-details-dialog,.log-details-dialog{height:var(--android-detail-height,100vh);max-height:none}
+  .recipe-details-dialog article,.log-details-dialog article{max-height:none}
+}
+</style>
+<script>
+(()=>{
+  function syncDetailViewport(){
+    const height=window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight;
+    if(Number.isFinite(height)&&height>0)document.documentElement.style.setProperty('--android-detail-height',height+'px');
+  }
+  syncDetailViewport();
+  window.addEventListener('resize',syncDetailViewport);
+  window.addEventListener('pageshow',syncDetailViewport);
+  window.visualViewport?.addEventListener('resize',syncDetailViewport);
+  document.addEventListener('DOMContentLoaded',syncDetailViewport);
+})();
+</script>
